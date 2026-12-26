@@ -26,4 +26,6 @@ npm run build
 
 Protéines du catalogue (`src/lib/foods.ts`) : Open Food Facts pour les marques, table Ciqual de l'Anses pour le reste.
 
+Images (`src/assets/food.svg`) : Fluent Emoji de Microsoft, licence MIT, complétées par quelques dessins maison.
+
 Les valeurs et coefficients sont à faire valider par l'équipe qui suit l'enfant.

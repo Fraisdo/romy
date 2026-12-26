@@ -4,7 +4,7 @@ import { render } from 'preact'
 import { go, isDemo, resetDemo, route, toast } from './lib/store'
 import { Icon } from './ui'
 import { Add } from './screens/Add'
-import { FoodForm, Foods } from './screens/Foods'
+import { Aisle, FoodForm, Foods } from './screens/Foods'
 import { History } from './screens/History'
 import { Label } from './screens/Label'
 import { Portion } from './screens/Portion'
@@ -23,6 +23,7 @@ const Screen = () => {
     case 'scan': return <Scan />
     case 'historique': return <History />
     case 'aliments': return <Foods />
+    case 'rayon': return <Aisle key={id} id={id} />
     case 'aliment': return <FoodForm key={id} id={id} />
     case 'reglages': return <Settings />
     default: return <Today />

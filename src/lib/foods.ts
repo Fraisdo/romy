@@ -7,6 +7,8 @@ export interface Food {
   kind: Kind
   usual: number
   unit: 'g' | 'ml'
+  /** Rayon choisi pour un aliment ajouté à la main. */
+  group?: Group
 }
 export type Group =
   | 'pains' | 'gateaux' | 'sucre' | 'laitages' | 'fromages' | 'fruits' | 'boissons' | 'legumes' | 'feculents' | 'viandes' | 'perso'
@@ -96,8 +98,8 @@ export const BASE_FOODS: BaseFood[] = [
     ['sorbet', 'Sorbet', 0.5, 'vegetal', 60, { alias: 'glace' }],
   ]),
   ...list('fromages', [
-    ['tartare', 'Tartare ail et fines herbes, pot', 7, 'animal', 20, { alias: 'fromage frais', tip: 'Le pot est à 7 g de protéines pour 100 g, les portions individuelles à 9 g. Choisis la bonne ligne.' }],
-    ['tartare-portion', 'Tartare, portion individuelle', 9, 'animal', 16, { piece: 'portion', alias: 'ail fines herbes fromage frais', tip: 'Les portions individuelles sont à 9 g de protéines pour 100 g, le pot à 7 g. Choisis la bonne ligne.' }],
+    ['tartare', 'Tartare en pot', 7, 'animal', 20, { alias: 'ail fines herbes fromage frais', tip: 'Le pot est à 7 g de protéines pour 100 g, les portions individuelles à 9 g. Choisis la bonne ligne.' }],
+    ['tartare-portion', 'Tartare en portion', 9, 'animal', 16, { piece: 'portion', alias: 'ail fines herbes fromage frais', tip: 'Les portions individuelles sont à 9 g de protéines pour 100 g, le pot à 7 g. Choisis la bonne ligne.' }],
     ['vache-qui-rit', 'La Vache qui rit', 11.5, 'animal', 16, { piece: 'portion', tip: BRAND }],
     ['babybel', 'Mini Babybel', 22, 'animal', 20, { piece: 'babybel', tip: BRAND }],
     ['emmental', 'Emmental', 28, 'animal', 5, { alias: 'gruyère râpé' }],
@@ -178,7 +180,6 @@ export const BASE_FOODS: BaseFood[] = [
 
 const BASE = new Map(BASE_FOODS.map((f) => [f.id, f]))
 export const baseOf = (id?: string) => (id ? BASE.get(id) : undefined)
-export const groupOf = (f: Food): Group => baseOf(f.id)?.group ?? 'perso'
 
 const count = (n: number) => n.toLocaleString('fr-FR')
 /** « 2 madeleines (50 g) » quand le poids tombe juste, sinon « 37 g ». */
@@ -193,7 +194,7 @@ export const quantity = (grams: number, unit: string, id?: string) => {
 const norm = (s: string) =>
   s.toLowerCase().replace(/œ/g, 'oe').replace(/['’]/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter(Boolean)
+export const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter(Boolean)
 const SKIP = new Set(['de', 'du', 'des', 'd', 'a', 'au', 'aux', 'la', 'le', 'les', 'l', 'et', 'en'])
 
 /** Chaque mot cherché doit commencer un mot du nom ou de ses synonymes. Les petits mots sont ignorés. */

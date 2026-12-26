@@ -2,7 +2,8 @@ import { useState } from 'preact/hooks'
 import { fmt, KINDS, parseNum, partsOf, PART_MG, plural, type Kind } from '../lib/calc'
 import { sumParts } from '../lib/data'
 import { commit, day, home, labelSeed, meal, mgOf, putEntry, state, uid } from '../lib/store'
-import { Bar, CerealNote, Icon } from '../ui'
+import { KIND_ICON } from '../lib/icons'
+import { Bar, CerealNote, Icon, Pic } from '../ui'
 import { PastDay } from './Today'
 
 export const Stop = ({ children }: { children?: preact.ComponentChildren }) => (
@@ -15,7 +16,7 @@ export const KindPicker = ({ kind, set }: { kind: Kind; set: (k: Kind) => void }
   <>
     <h2 id="kl">Type de protéines</h2>
     <div class="seg" role="group" aria-labelledby="kl">
-      {KINDS.map((k) => <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => set(k.id)}>{k.label}<span>× {fmt(mgOf(k.id) / 100, 2)}</span></button>)}
+      {KINDS.map((k) => <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => set(k.id)}><Pic n={KIND_ICON[k.id]} />{k.label}<span>× {fmt(mgOf(k.id) / 100, 2)}</span></button>)}
     </div>
     {kind === 'cereale' && <CerealNote mg={mgOf('cereale')} />}
   </>

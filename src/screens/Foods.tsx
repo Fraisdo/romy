@@ -1,33 +1,61 @@
 import { useState } from 'preact/hooks'
-import { fmt, parseNum, partsOf, type Kind } from '../lib/calc'
+import { parseNum, partsOf, type Kind } from '../lib/calc'
 import { allFoods } from '../lib/data'
-import { baseOf, groupOf, GROUPS, search, type Food, type Group } from '../lib/foods'
+import { baseOf, GROUPS, quantity, search, type Food, type Group } from '../lib/foods'
+import { GROUP_LOOK, groupOf } from '../lib/icons'
 import { back, commit, go, mgOf, state, uid } from '../lib/store'
-import { Bar, CerealNote, Icon } from '../ui'
+import { Bar, CerealNote, FoodTile, GroupTile, Icon, Parts, Pic } from '../ui'
 import { KindPicker } from './Label'
+
+const Rows = ({ fs }: { fs: Food[] }) => (
+  <>
+    {fs.map((f) => {
+      const grams = state.value.portions[f.id] ?? f.usual
+      return (
+        <button key={f.id} class="row tap" onClick={() => go('aliment/' + f.id)}>
+          <FoodTile f={f} /><span class="grow"><strong>{f.name}</strong><small>{quantity(grams, f.unit, f.id)}</small></span>
+          <Parts n={partsOf(f.prot, grams, mgOf(f.kind))} />
+        </button>
+      )
+    })}
+  </>
+)
+const NewFood = () => <div class="dock"><button class="btn" onClick={() => go('aliment/nouveau')}><Icon n="plus" />Nouvel aliment</button></div>
+const inGroup = (g: Group) => allFoods(state.value).filter((f) => (g === 'perso' ? !baseOf(f.id) : groupOf(f) === g))
 
 export const Foods = () => {
   const [q, setQ] = useState('')
-  const foods = search(allFoods(state.value), q)
-  const list = (fs: Food[]) => fs.map((f) => (
-    <button key={f.id} class="row tap" onClick={() => go('aliment/' + f.id)}>
-      <span class="grow">{f.name}<small>{f.prot.toLocaleString('fr-FR')} g de protéines pour 100 {f.unit}</small></span>
-      <span class="n">{fmt(partsOf(f.prot, 100, mgOf(f.kind)))}</span>
-    </button>
-  ))
+  const found = q.trim() ? search(allFoods(state.value), q) : []
   return (
     <>
       <header class="bar"><h1>Aliments</h1></header>
       <main class="body">
-        <label class="search"><Icon n="search" /><input id="fq" type="search" placeholder="Chercher" aria-label="Chercher un aliment" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
-        <p class="hint">Parts pour 100 g. Touche un aliment pour corriger sa valeur.</p>
-        {(Object.keys(GROUPS) as Group[]).map((g) => {
-          const fs = foods.filter((f) => groupOf(f) === g)
-          return fs.length > 0 && <section key={g}><h2>{GROUPS[g]}</h2>{g === 'pains' && <CerealNote mg={mgOf('cereale')} />}{list(fs)}</section>
-        })}
-        {!foods.length && <p class="info">Aucun aliment à ce nom.</p>}
+        <label class="search"><Icon n="search" /><input id="fq" type="search" placeholder="Chercher un aliment" aria-label="Chercher un aliment" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
+        {q.trim() ? (found.length ? <Rows fs={found} /> : <p class="info">Aucun aliment à ce nom.</p>) : (
+          <div class="aisles">
+            {(Object.keys(GROUPS) as Group[]).filter((g) => inGroup(g).length).map((g) => (
+              <button key={g} onClick={() => go('rayon/' + g)} style={{ background: GROUP_LOOK[g].tint }}><Pic n={GROUP_LOOK[g].icon} />{GROUP_LOOK[g].short}</button>
+            ))}
+            <button class="new" onClick={() => go('aliment/nouveau')}><Icon n="plus" />Nouveau</button>
+          </div>
+        )}
       </main>
-      <div class="dock"><button class="btn" onClick={() => go('aliment/nouveau')}><Icon n="plus" />Nouvel aliment</button></div>
+    </>
+  )
+}
+
+export const Aisle = ({ id }: { id: string }) => {
+  const g = (id in GROUPS ? id : 'perso') as Group
+  const fs = inGroup(g).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  return (
+    <>
+      <Bar title={GROUPS[g]} right={<Pic n={GROUP_LOOK[g].icon} />} />
+      <main class="body">
+        <p class="hint">Touche un aliment pour corriger sa valeur ou sa portion.</p>
+        {g === 'pains' && <CerealNote mg={mgOf('cereale')} />}
+        <Rows fs={fs} />
+      </main>
+      <NewFood />
     </>
   )
 }
@@ -40,23 +68,33 @@ export const FoodForm = ({ id }: { id: string }) => {
   const [prot, setProt] = useState(str(f?.prot))
   const [usual, setUsual] = useState(str(f ? s.portions[id] ?? f.usual : undefined))
   const [kind, setKind] = useState<Kind>(f?.kind ?? 'mixte')
+  const [picked, setPicked] = useState<Group | undefined>(f?.group)
+  const group = groupOf({ id: f?.id, name, kind, group: picked })
   const p = parseNum(prot), u = parseNum(usual), ok = !!name.trim() && p >= 0 && p <= 100 && u > 0
   const without = () => { const { [id]: _, ...portions } = s.portions; return { portions, custom: s.custom.filter((x) => x.id !== id) } }
   const save = () => {
-    const food: Food = { id: f?.id ?? uid(), name: name.trim(), prot: p, kind, usual: u, unit: f?.unit ?? 'g' }
+    const food: Food = { id: f?.id ?? uid(), name: name.trim(), prot: p, kind, usual: u, unit: f?.unit ?? 'g', ...(!base && group !== 'perso' && { group }) }
     const w = without()
     commit({ ...s, portions: w.portions, custom: mine ? s.custom.map((x) => (x.id === id ? food : x)) : [food, ...s.custom] }, `${food.name} enregistré`)
     back()
   }
   return (
     <>
-      <Bar title={f ? 'Modifier' : 'Nouvel aliment'} />
+      <Bar title={f ? 'Modifier' : 'Nouvel aliment'} right={(f || name) && <FoodTile f={{ id: f?.id, name, kind, group }} />} />
       <main class="body">
         <label class="field">Nom<input id="fn" value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>
         <div class="two">
           <label class="field">Protéines pour 100 {f?.unit ?? 'g'}<input id="fp" class="num" inputMode="decimal" value={prot} onInput={(e) => setProt(e.currentTarget.value)} /></label>
           <label class="field">Portion habituelle<input id="fu" class="num" inputMode="decimal" value={usual} onInput={(e) => setUsual(e.currentTarget.value)} /></label>
         </div>
+        {!base && (
+          <>
+            <h2>Rayon</h2>
+            <div class="shelf wrap" role="group" aria-label="Rayon">
+              {(Object.keys(GROUPS) as Group[]).filter((g) => g !== 'perso').map((g) => <button key={g} type="button" aria-pressed={group === g} onClick={() => setPicked(g)}><GroupTile g={g} big />{GROUP_LOOK[g].short}</button>)}
+            </div>
+          </>
+        )}
         <KindPicker kind={kind} set={setKind} />
         <p class="hint">Les repas déjà notés ne changent pas.</p>
         {mine && <button class="link bad" onClick={() => { commit({ ...s, ...without() }, base ? 'Valeur d\'origine rétablie' : `${name} supprimé`); back() }}>{base ? "Rétablir la valeur d'origine" : 'Supprimer cet aliment'}</button>}

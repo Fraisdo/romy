@@ -2,7 +2,8 @@ import { fmt, plural } from '../lib/calc'
 import { entryParts, mealAt, MEALS, sumParts, toDate, type Entry, type Meal } from '../lib/data'
 import { quantity } from '../lib/foods'
 import { date, day, draft, go, meal, setDoses, state, today } from '../lib/store'
-import { Bar, Dots, Icon } from '../ui'
+import { lookOf, MEAL_ICON } from '../lib/icons'
+import { Bar, Dots, FoodTile, Icon, Parts, Pic, Tile } from '../ui'
 
 export const dateLabel = (k: string) => {
   const s = toDate(k).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -46,19 +47,25 @@ export const Today = () => {
           if (!es.length)
             return (
               <button key={m.id} class="row tap" onClick={() => add(m.id)}>
-                <span class="grow"><strong>{m.label}</strong><small>Rien de noté</small></span>
+                <Tile n={MEAL_ICON[m.id]} /><span class="grow"><strong>{m.label}</strong><small>Rien de noté</small></span>
                 <span class="round"><Icon n="plus" /></span>
               </button>
             )
           return (
             <details key={m.id} class="meal">
               <summary class="row">
-                <span class="grow"><strong>{m.label}</strong><small>{es.map((e) => e.name).join(', ')}</small></span>
-                <span class="n">{fmt(sumParts(es))}</span><Icon n="open" />
+                <Tile n={MEAL_ICON[m.id]} />
+                <span class="grow"><strong>{m.label}</strong>
+                  <span class="strip" role="img" aria-label={es.map((e) => e.name).join(', ')}>
+                    {es.slice(0, 6).map((e) => <Pic key={e.id} n={lookOf({ ...e, id: e.foodId }).icon} />)}{es.length > 6 && <small>+{es.length - 6}</small>}
+                  </span>
+                </span>
+                <Parts n={sumParts(es)} /><Icon n="open" />
               </summary>
               <div class="lines">
                 {es.map((e) => (
                   <button key={e.id} class="line" onClick={() => edit(e)}>
+                    <FoodTile f={{ ...e, id: e.foodId }} />
                     <span class="grow">{e.name}<small>{quantity(e.grams, e.unit, e.foodId)}</small></span>
                     <span class="n">{fmt(entryParts(e))}</span><Icon n="next" />
                   </button>

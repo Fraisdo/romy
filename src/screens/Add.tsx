@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks'
-import { fmt, partsOf, plural } from '../lib/calc'
+import { fmt, partsOf } from '../lib/calc'
 import { allFoods, frequentFoods, MEAL_GROUPS, MEALS, sumParts } from '../lib/data'
-import { groupOf, GROUPS, quantity, search, type Food, type Group } from '../lib/foods'
+import { baseOf, GROUPS, quantity, search, type Food, type Group } from '../lib/foods'
+import { GROUP_LOOK, groupOf, MEAL_ICON } from '../lib/icons'
 import { day, draft, go, home, labelSeed, meal, mgOf, putEntry, state, uid } from '../lib/store'
-import { Bar, Icon } from '../ui'
+import { Bar, FoodTile, GroupTile, Icon, Parts, Pic } from '../ui'
 import { PastDay } from './Today'
 
 const portionOf = (f: Food) => state.value.portions[f.id] ?? f.usual
@@ -24,7 +25,9 @@ const FoodRow = ({ f }: { f: Food }) => {
   }
   return (
     <div class="row">
-      <button class="grow plain" onClick={pick}><strong>{f.name}</strong><small>{quantity(grams, f.unit, f.id)}, {fmt(parts)} {plural(parts, 'part')}</small></button>
+      <button class="grow plain pick" onClick={pick}>
+        <FoodTile f={f} /><span class="grow"><strong>{f.name}</strong><small>{quantity(grams, f.unit, f.id)}</small></span><Parts n={parts} />
+      </button>
       <button class="round" aria-label={`Ajouter ${quantity(grams, f.unit, f.id)} : ${f.name}`} onClick={quick}><Icon n="plus" /></button>
     </div>
   )
@@ -37,11 +40,15 @@ export const Add = () => {
   const at = MEALS.find((m) => m.id === meal.value)!.at
   const often = frequentFoods(state.value, meal.value)
   const found = q.trim() ? search(foods, q) : []
-  const inGroup = (g: Group) => foods.filter((f) => groupOf(f) === g)
+  const inGroup = (g: Group) => foods.filter((f) => (g === 'perso' ? !baseOf(f.id) : groupOf(f) === g))
   const has = (g: Group) => inGroup(g).length > 0
   const first = MEAL_GROUPS[meal.value].filter(has)
   const rest = (Object.keys(GROUPS) as Group[]).filter((g) => !first.includes(g) && has(g))
-  const section = (g: Group) => <section key={g}><h2>{GROUPS[g]}</h2>{inGroup(g).map((f) => <FoodRow key={f.id} f={f} />)}</section>
+  /** Dans la liste complète, mes aliments sont déjà tout en haut : pas de doublon plus bas. */
+  const section = (g: Group) => {
+    const fs = inGroup(g).filter((f) => only || g === 'perso' || baseOf(f.id))
+    return fs.length > 0 && <section key={g}><h2 class="gh"><Pic n={GROUP_LOOK[g].icon} />{GROUPS[g]}</h2>{fs.map((f) => <FoodRow key={f.id} f={f} />)}</section>
+  }
   return (
     <>
       <Bar title={`Ajouter ${at}`} />
@@ -61,12 +68,11 @@ export const Add = () => {
               <button onClick={() => { toLabel(''); go('etiquette') }}><Icon n="label" />Étiquette</button>
             </div>
             <div class="shelf" role="group" aria-label="Rayons">
-              <button aria-pressed={!only} onClick={() => setOnly(null)}>Tout</button>
-              {[...first, ...rest].map((g) => <button key={g} aria-pressed={only === g} onClick={() => setOnly(only === g ? null : g)}>{GROUPS[g]}</button>)}
+              {[...first, ...rest].map((g) => <button key={g} aria-pressed={only === g} onClick={() => setOnly(only === g ? null : g)}><GroupTile g={g} big />{GROUP_LOOK[g].short}</button>)}
             </div>
-            {only ? section(only) : (
+            {only ? <>{section(only)}<button class="link" onClick={() => setOnly(null)}>Voir tous les rayons</button></> : (
               <>
-                {often.length > 0 && <section><h2>Souvent {at}</h2>{often.map((f) => <FoodRow key={f.id} f={f} />)}</section>}
+                {often.length > 0 && <section><h2 class="gh"><Pic n={MEAL_ICON[meal.value]} />Souvent {at}</h2>{often.map((f) => <FoodRow key={f.id} f={f} />)}</section>}
                 {first.map(section)}
                 <details class="others"><summary>Autres rayons<Icon n="open" /></summary>{rest.map(section)}</details>
               </>

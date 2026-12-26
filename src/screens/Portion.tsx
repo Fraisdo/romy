@@ -3,7 +3,8 @@ import { fmt, maxGrams, parseNum, partsOf, plural } from '../lib/calc'
 import { MEALS, sumParts } from '../lib/data'
 import { baseOf } from '../lib/foods'
 import { day, draft, go, home, meal, putEntry, removeEntry, uid } from '../lib/store'
-import { Bar, CerealNote, Dots, Icon } from '../ui'
+import { lookOf, MEAL_ICON } from '../lib/icons'
+import { Bar, CerealNote, Dots, Icon, Pic } from '../ui'
 import { PastDay } from './Today'
 
 export const Portion = () => {
@@ -28,7 +29,7 @@ export const Portion = () => {
     <>
       <section class={over ? 'sun over' : 'sun'}>
         <Bar title={d.name} right={old && <button class="ic" aria-label="Supprimer" onClick={() => { removeEntry(old); home() }}><Icon n="trash" /></button>} />
-        <p class="big mid" aria-live="polite">{fmt(parts)}</p>
+        <div class="hero"><p class="big mid" aria-live="polite">{fmt(parts)}</p><Pic n={lookOf({ ...d, id: d.foodId }).icon} /></div>
         <p class="sub">{plural(parts, 'part')}, {over ? `soit ${fmt(-left)} de trop` : `il en resterait ${fmt(left)}`}</p>
         <Dots quota={quota} eaten={eaten} add={parts} />
       </section>
@@ -55,8 +56,8 @@ export const Portion = () => {
         )}
         {base?.tip && <p class="info">{base.tip}</p>}
         <h2>Repas</h2>
-        <div class="chips" role="group" aria-label="Repas">
-          {MEALS.map((m) => <button key={m.id} aria-pressed={meal.value === m.id} onClick={() => (meal.value = m.id)}>{m.short}</button>)}
+        <div class="chips tall" role="group" aria-label="Repas">
+          {MEALS.map((m) => <button key={m.id} aria-pressed={meal.value === m.id} onClick={() => (meal.value = m.id)}><Pic n={MEAL_ICON[m.id]} />{m.short}</button>)}
         </div>
         {d.kind === 'cereale' && <CerealNote mg={d.mg} />}
       </main>

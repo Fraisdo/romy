@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { fmt, maxGrams, mgPerG, parseNum, partsOf } from './calc'
 import { MEAL_GROUPS, MEALS, allFoods, dayKey, dayTotal, emptyState, frequentFoods, parseRomyCsv, parseState, reportCsv, shiftDay, sumParts, type Entry } from './data'
-import { matches, search, quantity, groupOf, GROUPS, BASE_FOODS } from './foods'
+import { matches, search, quantity, GROUPS, BASE_FOODS } from './foods'
+import svg from '../assets/food.svg?raw'
+import { groupOf, ICON_NAMES, lookOf } from './icons'
 import { readProduct, validBarcode } from './off'
 
 const entry = (o: Partial<Entry> = {}): Entry => ({
@@ -148,5 +150,20 @@ describe('catalogue', () => {
       for (const g of MEAL_GROUPS[m.id]) expect(GROUPS[g]).toBeTruthy()
     }
     expect(groupOf({ id: 'x', name: 'x', prot: 1, kind: 'mixte', usual: 1, unit: 'g' })).toBe('perso')
+  })
+})
+
+describe('images', () => {
+  it('existent toutes dans le fichier', () => {
+    for (const n of ICON_NAMES) expect(svg.includes(`id="${n}"`), n).toBe(true)
+    for (const f of BASE_FOODS) expect(svg.includes(`id="${lookOf(f).icon}"`), f.id).toBe(true)
+  })
+  it("devine le rayon d'un produit ajouté à la main, sauf choix contraire", () => {
+    const f = (name: string, group?: string) => ({ name, kind: 'mixte' as const, group })
+    expect(groupOf(f('Biscuits Granola'))).toBe('gateaux')
+    expect(lookOf(f('Yaourt coco')).icon).toBe('yaourt')
+    expect(groupOf(f('Truc inconnu'))).toBe('perso')
+    expect(groupOf(f('Biscuits apéro', 'feculents'))).toBe('feculents')
+    expect(groupOf(f('Truc', 'nimporte'))).toBe('perso')
   })
 })

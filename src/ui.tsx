@@ -1,5 +1,9 @@
 import type { ComponentChildren } from 'preact'
-import { back } from './lib/store'
+import sprite from './assets/food.svg?url'
+import { groupOf, GROUP_LOOK, lookOf } from './lib/icons'
+import { fmt, plural, type Kind } from './lib/calc'
+import type { Group } from './lib/foods'
+import { back, state } from './lib/store'
 
 const PATHS = {
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 13l4 4 10-11', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
@@ -14,6 +18,20 @@ const PATHS = {
 export const Icon = ({ n }: { n: keyof typeof PATHS }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[n]} /></svg>
 )
+
+/** Image en couleur. Décorative : le nom est toujours écrit à côté ou donné aux lecteurs d'écran. */
+export const Pic = ({ n }: { n: string }) => <svg class="pic" viewBox="0 0 32 32" aria-hidden="true"><use href={`${sprite}#${n}`} /></svg>
+export const Tile = ({ n, tint, big }: { n: string; tint?: string; big?: boolean }) => (
+  <span class={big ? 'tile lg' : 'tile'} style={{ background: tint ?? 'var(--soft)' }}><Pic n={n} /></span>
+)
+/** Un aliment noté ne connaît que son id : son rayon se retrouve dans mes aliments. */
+export const FoodTile = ({ f, big }: { f: { id?: string; name: string; kind: Kind; group?: Group }; big?: boolean }) => {
+  const look = lookOf({ ...f, group: f.group ?? state.value.custom.find((c) => c.id === f.id)?.group })
+  return <Tile n={look.icon} tint={look.tint} big={big} />
+}
+export const GroupTile = ({ g, big }: { g: Group; big?: boolean }) => <Tile n={GROUP_LOOK[g].icon} tint={GROUP_LOOK[g].tint} big={big} />
+export { groupOf }
+export const Parts = ({ n }: { n: number }) => <span class="parts"><b>{fmt(n)}</b>{plural(n, 'part')}</span>
 
 export const Bar = ({ title, right }: { title: string; right?: ComponentChildren }) => (
   <header class="bar">
