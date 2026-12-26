@@ -49,7 +49,7 @@ export const Add = () => {
         {q.trim() ? (
           <>
             {found.map((f) => <FoodRow key={f.id} f={f} />)}
-            {!found.length && <p class="info">«�{q.trim()}�» n'est pas dans la liste.</p>}
+            {!found.length && <p class="info">« {q.trim()} » n'est pas dans la liste.</p>}
             <button class="btn alt" onClick={() => { toLabel(q.trim()); go('etiquette') }}><Icon n="label" />Saisir son étiquette</button>
           </>
         ) : (

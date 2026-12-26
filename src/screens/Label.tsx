@@ -50,7 +50,7 @@ export const Label = () => {
           <label class="field">Poids pesé (g)<input id="weight" class="num" inputMode="decimal" value={w} onInput={(e) => setW(e.currentTarget.value)} /></label>
         </div>
         {badProt && <p class="info warn">Impossible : plus de 100 g de protéines pour 100 g.</p>}
-        <label class="tick"><input type="checkbox" id="asp" checked={asp} onChange={(e) => setAsp(e.currentTarget.checked)} /><span>Contient de l'aspartame<small>E951, E962 ou «�source de phénylalanine�»</small></span></label>
+        <label class="tick"><input type="checkbox" id="asp" checked={asp} onChange={(e) => setAsp(e.currentTarget.checked)} /><span>Contient de l'aspartame<small>E951, E962 ou « source de phénylalanine »</small></span></label>
         {asp ? <Stop /> : (
           <>
             <KindPicker kind={kind} set={setKind} />

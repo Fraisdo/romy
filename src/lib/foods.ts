@@ -147,7 +147,7 @@ export const BASE_FOODS: BaseFood[] = [
     ['champignon', 'Champignons', 2.4, 'vegetal', 50],
   ]),
   ...list('feculents', [
-    ['vermicelle-soja', 'Vermicelles de soja cuits', 0.4, 'cereale', 120, { alias: 'nouilles chinoises transparentes haricot mungo pâtes', tip: "Ce sont les nouilles chinoises fines, transparentes une fois cuites. Sur le paquet : «�vermicelles de soja�» ou «�haricot mungo�». Les nouilles au riz, au blé ou aux œufs ne sont pas à 0." }],
+    ['vermicelle-soja', 'Vermicelles de soja cuits', 0.4, 'cereale', 120, { alias: 'nouilles chinoises transparentes haricot mungo pâtes', tip: "Ce sont les nouilles chinoises fines, transparentes une fois cuites. Sur le paquet : « vermicelles de soja » ou « haricot mungo ». Les nouilles au riz, au blé ou aux œufs ne sont pas à 0." }],
     ['shirataki', 'Shirataki de konjac', 0.5, 'cereale', 100, { alias: 'nouilles chinoises pâtes', tip: "Les paquets affichent entre 0 et 1 g selon la marque : compare avec l'étiquette." }],
     ['vermicelle-riz', 'Vermicelles de riz cuits', 1.5, 'cereale', 80, { alias: 'nouilles chinoises pâtes', tip: RICE }],
     ['pates-riz', 'Pâtes de riz et maïs cuites', 3.4, 'cereale', 80, { alias: 'sans gluten nouilles', tip: RICE }],
@@ -181,7 +181,7 @@ export const baseOf = (id?: string) => (id ? BASE.get(id) : undefined)
 export const groupOf = (f: Food): Group => baseOf(f.id)?.group ?? 'perso'
 
 const count = (n: number) => n.toLocaleString('fr-FR')
-/** «�2 madeleines (50 g)�» quand le poids tombe juste, sinon «�37 g�». */
+/** « 2 madeleines (50 g) » quand le poids tombe juste, sinon « 37 g ». */
 export const quantity = (grams: number, unit: string, id?: string) => {
   const b = baseOf(id), w = `${count(grams)} ${unit}`
   const n = b?.piece ? grams / b.usual : 0
