@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks'
 import { fmt } from '../lib/calc'
 import { dayTotal, reportCsv, shiftDay, toDate } from '../lib/data'
-import { date, go, say, state, today } from '../lib/store'
+import { go, say, state, today } from '../lib/store'
+import { Icon } from '../ui'
 import { dateLabel } from './Today'
 
 const short = (k: string) => toDate(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
@@ -32,7 +33,10 @@ export const History = () => {
   const cur = seen.find((x) => x.k === sel) ?? seen.at(-1)
   const peak = Math.max(s.quota, ...seen.map((x) => Math.max(x.parts, x.quota))) * 1.15
   const over = (x: { parts: number; quota: number }) => x.parts > x.quota + 0.05
-  const open = (k: string) => { date.value = k; go('') }
+  const open = (k: string) => go('jour/' + k)
+  // Les jours sans rien s'affichent aussi, pour pouvoir rattraper un oubli, mais pas avant la première utilisation.
+  const since = [...Object.keys(s.days), ...Object.keys(s.legacy)].sort()[0] ?? today.value
+  const rows = all.filter(({ k, t }) => t || k > since || k === shiftDay(today.value, -1)).reverse()
   return (
     <>
       <section class="sun">
@@ -47,7 +51,7 @@ export const History = () => {
       <main class="body">
         {cur ? (
           <>
-            <button class="row tap" onClick={() => open(cur.k)}><span class="grow"><strong>{dateLabel(cur.k)}</strong><small>Voir la journée</small></span><span class="n">{fmt(cur.parts)} / {cur.quota}</span></button>
+            <button class="row tap" onClick={() => open(cur.k)}><span class="grow"><strong>{dateLabel(cur.k)}</strong><small>Voir ou corriger la journée</small></span><span class="n">{fmt(cur.parts)} / {cur.quota}</span></button>
             <div class="bars">
               {all.map(({ k, t }) => t
                 ? <button key={k} class={(over(t) ? 'o' : '') + (k === cur.k ? ' sel' : '')} aria-label={`${dateLabel(k)} : ${fmt(t.parts)} parts`} onClick={() => setSel(k)} onMouseEnter={() => setSel(k)}><i style={{ height: `${(t.parts / peak) * 100}%` }} /></button>
@@ -60,8 +64,12 @@ export const History = () => {
         ) : <p class="info">Rien de noté sur cette période. Les journées apparaissent ici dès le lendemain, sans rien sauvegarder.</p>}
         <div class="pager"><button class="link" onClick={() => setEnd(end + 1)}>Avant</button><button class="link" disabled={!end} onClick={() => setEnd(end - 1)}>Après</button></div>
         <h2>Jour par jour</h2>
-        {[...seen].reverse().map((x) => (
-          <button key={x.k} class="row tap" onClick={() => open(x.k)}><span class="grow">{dateLabel(x.k)}</span><span class={over(x) ? 'n bad' : 'n'}>{over(x) && '+ '}{fmt(over(x) ? x.parts - x.quota : x.parts)}{over(x) && ' de trop'}</span></button>
+        {rows.map(({ k, t }) => (
+          <button key={k} class="row tap" onClick={() => open(k)}>
+            <span class="grow">{dateLabel(k)}</span>
+            {t ? <span class={over(t) ? 'n bad' : 'n'}>{over(t) ? `+ ${fmt(t.parts - t.quota)} de trop` : fmt(t.parts)}</span> : <span class="hint">Rien de noté</span>}
+            <Icon n="next" />
+          </button>
         ))}
       </main>
       <div class="dock"><button class="btn" disabled={!seen.length} onClick={() => download(`bilan-${keys[0]}-${last}.csv`, reportCsv(s, keys), 'text/csv')}>Partager le bilan</button></div>

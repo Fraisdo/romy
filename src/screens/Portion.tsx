@@ -4,6 +4,7 @@ import { MEALS, sumParts } from '../lib/data'
 import { baseOf } from '../lib/foods'
 import { day, draft, go, home, meal, putEntry, removeEntry, uid } from '../lib/store'
 import { Bar, CerealNote, Dots, Icon } from '../ui'
+import { PastDay } from './Today'
 
 export const Portion = () => {
   const d = draft.value
@@ -32,6 +33,7 @@ export const Portion = () => {
         <Dots quota={quota} eaten={eaten} add={parts} />
       </section>
       <main class="body">
+        <PastDay />
         <div class="step">
           <button class="round lg" aria-label="Moins 5" onClick={() => set(g - 5)}><Icon n="minus" /></button>
           <label class="g"><input id="grams" inputMode="decimal" aria-label={`Poids en ${d.unit}`} value={text} style={{ width: `${Math.max(2, text.length) + 0.3}ch` }}

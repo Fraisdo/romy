@@ -1,6 +1,6 @@
 import { computed, signal } from '@preact/signals'
 import { mgPerG, type Kind } from './calc'
-import { dayKey, dayOf, emptyState, mealAt, parseState, type Day, type Entry, type Meal, type State } from './data'
+import { dayKey, dayOf, emptyState, isKey, mealAt, parseState, type Day, type Entry, type Meal, type State } from './data'
 import { demoState } from './demo'
 
 /** ?demo utilise un stockage à part : les exemples ne touchent jamais aux vraies données. */
@@ -82,10 +82,7 @@ export const setQuota = (quota: number) => {
   const s = state.value, k = today.value
   commit({ ...s, quota, days: s.days[k] ? { ...s.days, [k]: { ...s.days[k], quota } } : s.days }, `Quota : ${quota} parts par jour`)
 }
-export const resetDemo = () => {
-  date.value = today.value
-  commit(demoState(), 'Démo remise à zéro')
-}
+export const resetDemo = () => commit(demoState(), 'Démo remise à zéro')
 
 /** Passe au nouveau jour même si l'appli est restée ouverte toute la nuit. */
 const tick = () => {
@@ -103,20 +100,30 @@ addEventListener('storage', (e) => {
 /** Route = partie après #. Chaque écran est une étape de l'historique : le bouton retour du téléphone marche partout. */
 const hash = () => location.hash.slice(2)
 export const route = signal(hash())
-/** d = profondeur, h = profondeur du dernier passage par la page du jour. */
-const pos = (): { d: number; h?: number } => history.state ?? { d: 0, h: hash() ? undefined : 0 }
+/** Jour passé ouvert par l'adresse #/jour/AAAA-MM-JJ, sinon undefined (aujourd'hui). */
+const pastDay = (r: string) => {
+  const k = r.startsWith('jour/') ? r.slice(5) : ''
+  return isKey(k) && k < today.value ? k : undefined
+}
+const isDayView = (r: string) => !r || r.startsWith('jour/')
+/** d = profondeur, h = profondeur de la dernière page de journée, day = jour passé en cours (absent pour aujourd'hui). */
+interface Pos { d: number; h?: number; day?: string }
+const pos = (): Pos => history.state ?? { d: 0, h: isDayView(hash()) ? 0 : undefined, day: pastDay(hash()) }
 const sync = () => {
   route.value = hash()
+  date.value = pos().day ?? today.value
   scrollTo(0, 0)
 }
+sync()
 addEventListener('popstate', sync)
 export const go = (r: string, replace = false) => {
-  const { d, h } = pos(), n = replace ? d : d + 1
-  history[replace ? 'replaceState' : 'pushState']({ d: n, h: r ? h : n }, '', '#/' + r)
+  const p = pos(), d = replace ? p.d : p.d + 1
+  const next: Pos = isDayView(r) ? { d, h: d, day: pastDay(r) } : { d, h: p.h, day: p.day }
+  history[replace ? 'replaceState' : 'pushState'](next, '', '#/' + r)
   sync()
 }
 export const back = () => (pos().d > 0 ? history.back() : go('', true))
-/** Revient à la page du jour sans laisser le formulaire derrière, pour ne pas ajouter deux fois. */
+/** Revient à la journée affichée sans laisser le formulaire derrière, pour ne pas ajouter deux fois. */
 export const home = () => {
   const { d, h } = pos()
   if (h === undefined) go('', true)

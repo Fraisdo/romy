@@ -59,7 +59,7 @@ export const shiftDay = (key: string, n: number) => {
   d.setDate(d.getDate() + n)
   return dayKey(d)
 }
-const isKey = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && dayKey(toDate(s)) === s
+export const isKey = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && dayKey(toDate(s)) === s
 
 export const mealAt = (d = new Date()): Meal => {
   const h = d.getHours() + d.getMinutes() / 60

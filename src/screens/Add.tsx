@@ -4,6 +4,7 @@ import { allFoods, frequentFoods, MEAL_GROUPS, MEALS, sumParts } from '../lib/da
 import { groupOf, GROUPS, quantity, search, type Food, type Group } from '../lib/foods'
 import { day, draft, go, home, labelSeed, meal, mgOf, putEntry, state, uid } from '../lib/store'
 import { Bar, Icon } from '../ui'
+import { PastDay } from './Today'
 
 const portionOf = (f: Food) => state.value.portions[f.id] ?? f.usual
 export const toLabel = (name: string, prot: number | null = null, scanned?: 'non' | 'inconnu') => {
@@ -45,6 +46,7 @@ export const Add = () => {
     <>
       <Bar title={`Ajouter ${at}`} />
       <main class="body">
+        <PastDay />
         <label class="search"><Icon n="search" /><input id="q" type="search" placeholder="Chercher un aliment" aria-label="Chercher un aliment" autocomplete="off" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
         {q.trim() ? (
           <>

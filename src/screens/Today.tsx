@@ -1,13 +1,15 @@
 import { fmt, plural } from '../lib/calc'
-import { entryParts, mealAt, MEALS, shiftDay, sumParts, toDate, type Entry, type Meal } from '../lib/data'
+import { entryParts, mealAt, MEALS, sumParts, toDate, type Entry, type Meal } from '../lib/data'
 import { quantity } from '../lib/foods'
 import { date, day, draft, go, meal, setDoses, state, today } from '../lib/store'
-import { Dots, Icon } from '../ui'
+import { Bar, Dots, Icon } from '../ui'
 
 export const dateLabel = (k: string) => {
   const s = toDate(k).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return s[0].toUpperCase() + s.slice(1)
 }
+/** Rappelle la date quand on complète une journée passée. */
+export const PastDay = () => (date.value === today.value ? null : <p class="info">Pour la journée du {dateLabel(date.value).toLowerCase()}</p>)
 const add = (m: Meal) => { meal.value = m; go('ajouter') }
 const edit = (e: Entry) => {
   meal.value = e.meal
@@ -23,18 +25,21 @@ export const Today = () => {
   return (
     <>
       <section class={over ? 'sun over' : 'sun'}>
-        <div class="top">
-          <button class="ic" aria-label="Jour précédent" onClick={() => (date.value = shiftDay(k, -1))}><Icon n="back" /></button>
-          <h1>{dateLabel(k)}</h1>
-          <button class="ic" aria-label="Jour suivant" disabled={isToday} onClick={() => (date.value = shiftDay(k, 1))}><Icon n="next" /></button>
-          <button class="ic end" aria-label="Réglages" onClick={() => go('reglages')}><Icon n="gear" /></button>
-        </div>
-        <p class="big">{fmt(Math.abs(left))}</p>
-        <p class="sub">{over ? `${plural(left, 'part')} de trop, quota ${d.quota}` : `${plural(left, 'part')} ${left < 2 ? 'restante' : 'restantes'} sur ${d.quota}`}</p>
+        {isToday ? (
+          <div class="top">
+            <h1>{dateLabel(k)}</h1>
+            <button class="ic end" aria-label="Réglages" onClick={() => go('reglages')}><Icon n="gear" /></button>
+          </div>
+        ) : <Bar title={dateLabel(k)} />}
+        <p class="big">{fmt(isToday ? Math.abs(left) : eaten)}</p>
+        <p class="sub">
+          {!isToday ? `${plural(eaten, 'part')} sur ${d.quota}${over ? `, soit ${fmt(-left)} de trop` : ''}`
+            : over ? `${plural(left, 'part')} de trop, quota ${d.quota}`
+            : `${plural(left, 'part')} ${left < 2 ? 'restante' : 'restantes'} sur ${d.quota}`}
+        </p>
         <Dots quota={d.quota} eaten={eaten} />
       </section>
       <main class="body">
-        {!isToday && <button class="link" onClick={() => (date.value = today.value)}>Revenir à aujourd'hui</button>}
         {legacy && <p class="info">Total importé de RomyTool : {fmt(legacy.parts)} parts sur {legacy.quota}. Ajouter un aliment remplace ce total.</p>}
         {MEALS.map((m) => {
           const es = d.entries.filter((e) => e.meal === m.id)
@@ -75,7 +80,7 @@ export const Today = () => {
           </div>
         )}
       </main>
-      <div class="dock"><button class="btn" onClick={() => add(isToday ? mealAt() : 'matin')}><Icon n="plus" />Ajouter un aliment</button></div>
+      <div class="dock"><button class="btn" onClick={() => add(isToday ? mealAt() : 'matin')}><Icon n="plus" />{isToday ? 'Ajouter un aliment' : 'Ajouter un oubli'}</button></div>
     </>
   )
 }

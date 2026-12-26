@@ -3,6 +3,7 @@ import { fmt, KINDS, parseNum, partsOf, PART_MG, plural, type Kind } from '../li
 import { sumParts } from '../lib/data'
 import { commit, day, home, labelSeed, meal, mgOf, putEntry, state, uid } from '../lib/store'
 import { Bar, CerealNote, Icon } from '../ui'
+import { PastDay } from './Today'
 
 export const Stop = ({ children }: { children?: preact.ComponentChildren }) => (
   <div class="stop" role="alert">
@@ -42,6 +43,7 @@ export const Label = () => {
     <>
       <Bar title="Étiquette" />
       <main class="body">
+        <PastDay />
         {seed.scanned === 'non' && <p class="info">Open Food Facts ne signale pas d'aspartame. La fiche est remplie par des bénévoles : vérifie quand même la liste d'ingrédients.</p>}
         {seed.scanned === 'inconnu' && <p class="info warn">Ingrédients non renseignés pour ce produit. Cherche l'aspartame sur l'emballage avant de continuer.</p>}
         <label class="field">Nom du produit<input id="name" value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>
