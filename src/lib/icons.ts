@@ -62,7 +62,7 @@ export const guess = (name: string) => {
   }
 }
 
-type Thing = Pick<Food, 'name' | 'kind'> & { id?: string; group?: string; prot?: number }
+type Thing = Pick<Food, 'name' | 'kind'> & { id?: string; group?: string }
 export const groupOf = (f: Thing): Group =>
   baseOf(f.id)?.group ?? (f.group && f.group in GROUPS ? (f.group as Group) : guess(f.name)?.group ?? 'perso')
 

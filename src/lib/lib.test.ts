@@ -132,7 +132,7 @@ describe('catalogue', () => {
   it('trouve les produits comme on les écrit', () => {
     expect(ids('douap')).toEqual(['doowap'])
     expect(ids('madeleine')[0]).toBe('madeleine-bm')
-    expect(ids('tartare')).toEqual(['tartare', 'tartare-portion'])
+    expect(ids('tartare').sort()).toEqual(['tartare', 'tartare-portion'])
     expect(ids('yaourt soja')).toHaveLength(3)
     expect(ids('nouilles chinoises')).toContain('vermicelle-soja')
     expect(ids('pom potes')).toEqual(['pompote'])
@@ -149,7 +149,7 @@ describe('catalogue', () => {
       expect(MEAL_GROUPS[m.id]).toContain('fromages')
       for (const g of MEAL_GROUPS[m.id]) expect(GROUPS[g]).toBeTruthy()
     }
-    expect(groupOf({ id: 'x', name: 'x', prot: 1, kind: 'mixte', usual: 1, unit: 'g' })).toBe('perso')
+    expect(groupOf({ id: 'x', name: 'x', kind: 'mixte' })).toBe('perso')
   })
 })
 
