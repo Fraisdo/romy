@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
-import { fmt, partsOf } from '../lib/calc'
-import { allFoods, frequentFoods, MEALS, sumParts } from '../lib/data'
-import { matches, type Food } from '../lib/foods'
+import { fmt, partsOf, plural } from '../lib/calc'
+import { allFoods, frequentFoods, MEAL_GROUPS, MEALS, sumParts } from '../lib/data'
+import { groupOf, GROUPS, quantity, search, type Food, type Group } from '../lib/foods'
 import { day, draft, go, home, labelSeed, meal, mgOf, putEntry, state, uid } from '../lib/store'
 import { Bar, Icon } from '../ui'
 
@@ -23,17 +23,24 @@ const FoodRow = ({ f }: { f: Food }) => {
   }
   return (
     <div class="row">
-      <button class="grow plain" onClick={pick}><strong>{f.name}</strong><small>{grams} {f.unit}, {fmt(parts)} parts</small></button>
-      <button class="round" aria-label={`Ajouter ${grams} ${f.unit} : ${f.name}`} onClick={quick}><Icon n="plus" /></button>
+      <button class="grow plain" onClick={pick}><strong>{f.name}</strong><small>{quantity(grams, f.unit, f.id)}, {fmt(parts)} {plural(parts, 'part')}</small></button>
+      <button class="round" aria-label={`Ajouter ${quantity(grams, f.unit, f.id)} : ${f.name}`} onClick={quick}><Icon n="plus" /></button>
     </div>
   )
 }
 
 export const Add = () => {
   const [q, setQ] = useState('')
-  const foods = allFoods(state.value), at = MEALS.find((m) => m.id === meal.value)!.at
+  const [only, setOnly] = useState<Group | null>(null)
+  const foods = allFoods(state.value).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  const at = MEALS.find((m) => m.id === meal.value)!.at
   const often = frequentFoods(state.value, meal.value)
-  const found = q.trim() ? foods.filter((f) => matches(f, q.trim())) : []
+  const found = q.trim() ? search(foods, q) : []
+  const inGroup = (g: Group) => foods.filter((f) => groupOf(f) === g)
+  const has = (g: Group) => inGroup(g).length > 0
+  const first = MEAL_GROUPS[meal.value].filter(has)
+  const rest = (Object.keys(GROUPS) as Group[]).filter((g) => !first.includes(g) && has(g))
+  const section = (g: Group) => <section key={g}><h2>{GROUPS[g]}</h2>{inGroup(g).map((f) => <FoodRow key={f.id} f={f} />)}</section>
   return (
     <>
       <Bar title={`Ajouter ${at}`} />
@@ -42,7 +49,7 @@ export const Add = () => {
         {q.trim() ? (
           <>
             {found.map((f) => <FoodRow key={f.id} f={f} />)}
-            {!found.length && <p class="info">« {q.trim()} » n'est pas dans la liste.</p>}
+            {!found.length && <p class="info">«�{q.trim()}�» n'est pas dans la liste.</p>}
             <button class="btn alt" onClick={() => { toLabel(q.trim()); go('etiquette') }}><Icon n="label" />Saisir son étiquette</button>
           </>
         ) : (
@@ -51,9 +58,17 @@ export const Add = () => {
               <button onClick={() => go('scan')}><Icon n="scan" />Scanner</button>
               <button onClick={() => { toLabel(''); go('etiquette') }}><Icon n="label" />Étiquette</button>
             </div>
-            {often.length > 0 && <><h2>Souvent {at}</h2>{often.map((f) => <FoodRow key={f.id} f={f} />)}</>}
-            <h2>Tous les aliments</h2>
-            {foods.filter((f) => !often.includes(f)).map((f) => <FoodRow key={f.id} f={f} />)}
+            <div class="shelf" role="group" aria-label="Rayons">
+              <button aria-pressed={!only} onClick={() => setOnly(null)}>Tout</button>
+              {[...first, ...rest].map((g) => <button key={g} aria-pressed={only === g} onClick={() => setOnly(only === g ? null : g)}>{GROUPS[g]}</button>)}
+            </div>
+            {only ? section(only) : (
+              <>
+                {often.length > 0 && <section><h2>Souvent {at}</h2>{often.map((f) => <FoodRow key={f.id} f={f} />)}</section>}
+                {first.map(section)}
+                <details class="others"><summary>Autres rayons<Icon n="open" /></summary>{rest.map(section)}</details>
+              </>
+            )}
           </>
         )}
       </main>

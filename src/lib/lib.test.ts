@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fmt, maxGrams, mgPerG, parseNum, partsOf } from './calc'
-import { allFoods, dayKey, dayTotal, emptyState, frequentFoods, parseRomyCsv, parseState, reportCsv, shiftDay, sumParts, type Entry } from './data'
-import { matches, BASE_FOODS } from './foods'
+import { MEAL_GROUPS, MEALS, allFoods, dayKey, dayTotal, emptyState, frequentFoods, parseRomyCsv, parseState, reportCsv, shiftDay, sumParts, type Entry } from './data'
+import { matches, search, quantity, groupOf, GROUPS, BASE_FOODS } from './foods'
 import { readProduct, validBarcode } from './off'
 
 const entry = (o: Partial<Entry> = {}): Entry => ({
@@ -23,7 +23,7 @@ describe('calcul des parts', () => {
     expect(sumParts(Array.from({ length: 10 }, () => entry()))).toBeCloseTo(2.625)
   })
   it('donne un maximum qui ne dépasse jamais le reste', () => {
-    for (const f of BASE_FOODS)
+    for (const f of BASE_FOODS.filter((x) => x.prot > 0))
       for (const left of [0.3, 5.25, 13.73, 29]) {
         const mg = mgPerG(f.kind, 50), g = maxGrams(left, f.prot, mg)
         expect(partsOf(f.prot, g, mg)).toBeLessThanOrEqual(left + 1e-6)
@@ -64,7 +64,7 @@ describe('journées', () => {
   })
   it("remplace un aliment de base corrigé sans le dupliquer", () => {
     const s = emptyState()
-    s.custom = [{ ...BASE_FOODS[0], prot: 0.4 }]
+    s.custom = [{ ...BASE_FOODS.find((f) => f.id === 'pomme')!, prot: 0.4 }]
     expect(allFoods(s).filter((f) => f.id === 'pomme').map((f) => f.prot)).toEqual([0.4])
   })
 })
@@ -119,4 +119,34 @@ describe('aspartame', () => {
 it('cherche sans accents', () => {
   expect(BASE_FOODS.filter((f) => matches(f, 'epi')).map((f) => f.id)).toEqual(['epinards'])
   expect(BASE_FOODS.filter((f) => matches(f, 'boeuf')).map((f) => f.id)).toEqual(['boeuf'])
+})
+
+describe('catalogue', () => {
+  const ids = (q: string) => search([...BASE_FOODS], q).map((f) => f.id)
+  it('a des identifiants uniques et des valeurs plausibles', () => {
+    expect(new Set(BASE_FOODS.map((f) => f.id)).size).toBe(BASE_FOODS.length)
+    for (const f of BASE_FOODS) expect(f.prot >= 0 && f.prot <= 30 && f.usual > 0, f.name).toBe(true)
+  })
+  it('trouve les produits comme on les écrit', () => {
+    expect(ids('douap')).toEqual(['doowap'])
+    expect(ids('madeleine')[0]).toBe('madeleine-bm')
+    expect(ids('tartare')).toEqual(['tartare', 'tartare-portion'])
+    expect(ids('yaourt soja')).toHaveLength(3)
+    expect(ids('nouilles chinoises')).toContain('vermicelle-soja')
+    expect(ids('pom potes')).toEqual(['pompote'])
+    expect(ids('pâtes au riz')).toContain('pates-riz')
+  })
+  it('compte des unités quand le poids tombe juste', () => {
+    expect(quantity(25, 'g', 'madeleine-bm')).toBe('1 madeleine (25 g)')
+    expect(quantity(50, 'g', 'madeleine-bm')).toBe('2 madeleines (50 g)')
+    expect(quantity(37, 'g', 'madeleine-bm')).toBe('37 g')
+    expect(quantity(120, 'g', 'pomme-terre')).toBe('120 g')
+  })
+  it('propose à chaque repas des rayons qui existent, le fromage partout', () => {
+    for (const m of MEALS) {
+      expect(MEAL_GROUPS[m.id]).toContain('fromages')
+      for (const g of MEAL_GROUPS[m.id]) expect(GROUPS[g]).toBeTruthy()
+    }
+    expect(groupOf({ id: 'x', name: 'x', prot: 1, kind: 'mixte', usual: 1, unit: 'g' })).toBe('perso')
+  })
 })

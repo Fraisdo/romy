@@ -1,5 +1,6 @@
 import { fmt, plural } from '../lib/calc'
 import { entryParts, mealAt, MEALS, shiftDay, sumParts, toDate, type Entry, type Meal } from '../lib/data'
+import { quantity } from '../lib/foods'
 import { date, day, draft, go, meal, setDoses, state, today } from '../lib/store'
 import { Dots, Icon } from '../ui'
 
@@ -53,7 +54,7 @@ export const Today = () => {
               <div class="lines">
                 {es.map((e) => (
                   <button key={e.id} class="line" onClick={() => edit(e)}>
-                    <span class="grow">{e.name}<small>{e.grams.toLocaleString('fr-FR')} {e.unit}</small></span>
+                    <span class="grow">{e.name}<small>{quantity(e.grams, e.unit, e.foodId)}</small></span>
                     <span class="n">{fmt(entryParts(e))}</span><Icon n="next" />
                   </button>
                 ))}

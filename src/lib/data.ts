@@ -1,5 +1,5 @@
 import { partsOf, type Kind } from './calc'
-import { BASE_FOODS, type Food } from './foods'
+import { BASE_FOODS, type Food, type Group } from './foods'
 
 export type Meal = 'matin' | 'midi' | 'gouter' | 'soir'
 export const MEALS: { id: Meal; label: string; short: string; at: string }[] = [
@@ -8,6 +8,14 @@ export const MEALS: { id: Meal; label: string; short: string; at: string }[] = [
   { id: 'gouter', label: 'Goûter', short: 'Goûter', at: 'au goûter' },
   { id: 'soir', label: 'Dîner', short: 'Soir', at: 'au dîner' },
 ]
+
+/** Rayons proposés d'office à chaque repas, dans l'ordre. Les autres restent accessibles en dessous. */
+export const MEAL_GROUPS: Record<Meal, Group[]> = {
+  matin: ['perso', 'pains', 'gateaux', 'sucre', 'laitages', 'fromages', 'fruits', 'boissons'],
+  midi: ['perso', 'legumes', 'feculents', 'fromages', 'laitages', 'fruits', 'viandes'],
+  gouter: ['perso', 'gateaux', 'fruits', 'laitages', 'sucre', 'fromages', 'boissons'],
+  soir: ['perso', 'legumes', 'feculents', 'fromages', 'laitages', 'fruits', 'viandes'],
+}
 
 /** Une ligne garde sa teneur et son coefficient : changer un réglage ne réécrit jamais le passé. */
 export interface Entry {

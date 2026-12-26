@@ -24,4 +24,6 @@ npm run build
 - Chaque ligne garde son coefficient : changer un réglage ne réécrit pas les jours passés.
 - Aspartame (E951, E962) : ajout bloqué.
 
+Protéines du catalogue (`src/lib/foods.ts`) : Open Food Facts pour les marques, table Ciqual de l'Anses pour le reste.
+
 Les valeurs et coefficients sont à faire valider par l'équipe qui suit l'enfant.

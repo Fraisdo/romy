@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { fmt, maxGrams, parseNum, partsOf, plural } from '../lib/calc'
 import { MEALS, sumParts } from '../lib/data'
+import { baseOf } from '../lib/foods'
 import { day, draft, go, home, meal, putEntry, removeEntry, uid } from '../lib/store'
 import { Bar, CerealNote, Dots, Icon } from '../ui'
 
@@ -14,8 +15,9 @@ export const Portion = () => {
   const grams = parseNum(text), g = Number.isNaN(grams) ? 0 : grams
   const parts = partsOf(d.prot, g, d.mg), left = quota - eaten - parts, over = left < -1e-6
   const max = maxGrams(quota - eaten, d.prot, d.mg)
+  const base = baseOf(d.foodId)
   const top = Math.max(100, Math.ceil(Math.min(max === Infinity ? 0 : max * 1.25, 600) / 50) * 50, d.grams)
-  const set = (n: number) => setText(String(Math.max(0, n)))
+  const set = (n: number) => setText(String(Math.round(Math.max(0, n) * 100) / 100).replace('.', ','))
   const save = () => {
     const { entryId, ...rest } = d
     putEntry({ ...rest, id: entryId ?? uid(), meal: meal.value, grams: g }, `${d.name} : ${fmt(parts)} ${old ? 'modifié' : 'ajouté'}`)
@@ -41,6 +43,16 @@ export const Portion = () => {
           <span>Maximum possible<b>{max === Infinity ? 'aucune protéine' : `${max} ${d.unit}`}</b></span>
           {max !== Infinity && max > 0 && <button onClick={() => set(max)}>Mettre le max</button>}
         </div>
+        {base?.piece && (
+          <>
+            <h2>Sans balance : {base.piece} de {base.usual.toLocaleString('fr-FR')} {d.unit}</h2>
+            <div class="chips" role="group" aria-label={`Nombre : ${base.piece}`}>
+              {[0.5, 1, 1.5, 2, 3].map((n) => <button key={n} aria-pressed={Math.abs(g - n * base.usual) < 0.01} onClick={() => set(n * base.usual)}>{n === 0.5 ? '½' : n === 1.5 ? '1 ½' : n}</button>)}
+            </div>
+          </>
+        )}
+        {base?.tip && <p class="info">{base.tip}</p>}
+        <h2>Repas</h2>
         <div class="chips" role="group" aria-label="Repas">
           {MEALS.map((m) => <button key={m.id} aria-pressed={meal.value === m.id} onClick={() => (meal.value = m.id)}>{m.short}</button>)}
         </div>

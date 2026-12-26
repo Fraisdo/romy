@@ -1,32 +1,29 @@
 import { useState } from 'preact/hooks'
-import { fmt, KINDS, parseNum, partsOf, type Kind } from '../lib/calc'
+import { fmt, parseNum, partsOf, type Kind } from '../lib/calc'
 import { allFoods } from '../lib/data'
-import { BASE_FOODS, matches, type Food } from '../lib/foods'
+import { baseOf, groupOf, GROUPS, search, type Food, type Group } from '../lib/foods'
 import { back, commit, go, mgOf, state, uid } from '../lib/store'
 import { Bar, CerealNote, Icon } from '../ui'
 import { KindPicker } from './Label'
 
 export const Foods = () => {
   const [q, setQ] = useState('')
-  const foods = allFoods(state.value).filter((f) => matches(f, q.trim()))
-  const mine = new Set(state.value.custom.map((f) => f.id))
+  const foods = search(allFoods(state.value), q)
   const list = (fs: Food[]) => fs.map((f) => (
     <button key={f.id} class="row tap" onClick={() => go('aliment/' + f.id)}>
       <span class="grow">{f.name}<small>{f.prot.toLocaleString('fr-FR')} g de protéines pour 100 {f.unit}</small></span>
       <span class="n">{fmt(partsOf(f.prot, 100, mgOf(f.kind)))}</span>
     </button>
   ))
-  const own = foods.filter((f) => mine.has(f.id))
   return (
     <>
       <header class="bar"><h1>Aliments</h1></header>
       <main class="body">
         <label class="search"><Icon n="search" /><input id="fq" type="search" placeholder="Chercher" aria-label="Chercher un aliment" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
         <p class="hint">Parts pour 100 g. Touche un aliment pour corriger sa valeur.</p>
-        {own.length > 0 && <><h2>Mes aliments</h2>{list(own)}</>}
-        {KINDS.map((k) => {
-          const fs = foods.filter((f) => f.kind === k.id && !mine.has(f.id))
-          return fs.length > 0 && <section key={k.id}><h2>{k.label}</h2>{k.id === 'cereale' && <CerealNote mg={mgOf('cereale')} />}{list(fs)}</section>
+        {(Object.keys(GROUPS) as Group[]).map((g) => {
+          const fs = foods.filter((f) => groupOf(f) === g)
+          return fs.length > 0 && <section key={g}><h2>{GROUPS[g]}</h2>{g === 'pains' && <CerealNote mg={mgOf('cereale')} />}{list(fs)}</section>
         })}
         {!foods.length && <p class="info">Aucun aliment à ce nom.</p>}
       </main>
@@ -37,7 +34,7 @@ export const Foods = () => {
 
 export const FoodForm = ({ id }: { id: string }) => {
   const s = state.value
-  const f = allFoods(s).find((x) => x.id === id), base = BASE_FOODS.some((x) => x.id === id), mine = s.custom.some((x) => x.id === id)
+  const f = allFoods(s).find((x) => x.id === id), base = !!baseOf(id), mine = s.custom.some((x) => x.id === id)
   const str = (n?: number) => (n == null ? '' : String(n).replace('.', ','))
   const [name, setName] = useState(f?.name ?? '')
   const [prot, setProt] = useState(str(f?.prot))

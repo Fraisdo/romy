@@ -5,7 +5,7 @@ import { demoState } from './demo'
 
 /** ?demo utilise un stockage à part : les exemples ne touchent jamais aux vraies données. */
 export const isDemo = new URLSearchParams(location.search).has('demo')
-const KEY = isDemo ? 'romy-demo' : 'romy'
+const KEY = isDemo ? 'romy-demo-2' : 'romy'
 
 const load = (): State => {
   try {
