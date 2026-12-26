@@ -12,10 +12,10 @@ export const MEALS: { id: Meal; label: string; short: string; at: string }[] = [
 
 /** Rayons proposés d'office à chaque repas, dans l'ordre. Les autres restent accessibles en dessous. */
 export const MEAL_GROUPS: Record<Meal, Group[]> = {
-  matin: ['perso', 'pains', 'gateaux', 'sucre', 'laitages', 'fromages', 'fruits', 'boissons'],
-  midi: ['perso', 'legumes', 'feculents', 'fromages', 'laitages', 'fruits', 'viandes'],
-  gouter: ['perso', 'gateaux', 'fruits', 'laitages', 'sucre', 'fromages', 'boissons'],
-  soir: ['perso', 'legumes', 'feculents', 'fromages', 'laitages', 'fruits', 'viandes'],
+  matin: ['perso', 'pains', 'gateaux', 'patisseries', 'sucre', 'laitages', 'fromages', 'fruits', 'boissons'],
+  midi: ['perso', 'legumes', 'feculents', 'fromages', 'laitages', 'fruits', 'boissons', 'viandes', 'plats'],
+  gouter: ['perso', 'gateaux', 'patisseries', 'fruits', 'laitages', 'sucre', 'fromages', 'boissons'],
+  soir: ['perso', 'legumes', 'feculents', 'fromages', 'laitages', 'fruits', 'boissons', 'viandes', 'plats'],
 }
 
 /** Une ligne garde sa teneur et son coefficient : changer un réglage ne réécrit jamais le passé. */

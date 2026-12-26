@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { lookup, validBarcode } from '../lib/off'
-import { go } from '../lib/store'
+import { allFoods } from '../lib/data'
+import { lookup, titleOf, validBarcode } from '../lib/off'
+import { go, offId, openFood, state } from '../lib/store'
 import { Bar, Icon } from '../ui'
 import { toLabel } from './Add'
 import { Stop } from './Label'
@@ -27,8 +28,13 @@ export const Scan = () => {
       const p = await lookup(c)
       if (!alive.current) return
       if (!p) setMsg("Produit inconnu d'Open Food Facts. Saisis son étiquette.")
-      else if (p.aspartame === 'oui') setBlocked(p.name)
-      else { toLabel(p.name, p.prot, p.aspartame); go('etiquette', true) }
+      else if (p.aspartame === 'oui') setBlocked(titleOf(p))
+      else {
+        const mine = allFoods(state.value).find((f) => f.id === offId(c))
+        if (mine) return openFood(mine, true)
+        toLabel({ name: titleOf(p), prot: p.prot, scanned: p.aspartame, id: offId(c) })
+        go('etiquette', true)
+      }
     } catch {
       if (alive.current) setMsg("Pas de réponse d'Open Food Facts. Vérifie la connexion ou saisis l'étiquette.")
     } finally {
@@ -72,7 +78,7 @@ export const Scan = () => {
           <button class="btn alt" disabled={busy || !code.trim()}>{busy ? 'Recherche…' : 'Chercher'}</button>
         </form>
         {msg && <p class="info warn" role="status">{msg}</p>}
-        <button class="link" onClick={() => { toLabel(''); go('etiquette', true) }}><Icon n="label" />Saisir l'étiquette à la main</button>
+        <button class="link" onClick={() => { toLabel(); go('etiquette', true) }}><Icon n="label" />Saisir l'étiquette à la main</button>
       </main>
     </>
   )

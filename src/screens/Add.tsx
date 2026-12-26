@@ -1,15 +1,24 @@
-import { useState } from 'preact/hooks'
 import { fmt, plural } from '../lib/calc'
 import { allFoods, favouritesFor, MEAL_GROUPS, MEALS, recentMeals, shiftDay, sumParts, toDate } from '../lib/data'
 import { baseOf, GROUPS, search, type Food, type Group } from '../lib/foods'
 import { GROUP_LOOK, groupOf, lookOf } from '../lib/icons'
-import { copyMeal, date, day, go, home, labelSeed, meal, openFood, state, today } from '../lib/store'
+import { titleOf, type Hit } from '../lib/off'
+import { copyMeal, date, day, go, home, labelSeed, meal, offId, openFood, query, route, state, today } from '../lib/store'
 import { Bar, Icon, Parts, Pic } from '../ui'
 import { FoodCard, FoodGrid } from './FoodGrid'
+import { checkHit, Online, showBlocked } from './Online'
 import { PastDay } from './Today'
 
-export const toLabel = (name: string, prot: number | null = null, scanned?: 'non' | 'inconnu') => {
-  labelSeed.value = { name, prot, scanned }
+export const toLabel = (seed: Partial<typeof labelSeed.value> = {}) => { labelSeed.value = { name: '', prot: null, ...seed } }
+
+/** Un produit trouvé en ligne : bloqué, déjà connu, ou à compléter sur l'écran Étiquette. */
+const pick = async (found: Hit) => {
+  const from = route.value, mine = allFoods(state.value).find((f) => f.id === offId(found.code))
+  const h = await checkHit(found)
+  if (route.value !== from) return
+  if (h.aspartame === 'oui') showBlocked(h)
+  else if (mine) openFood(mine)
+  else { toLabel({ name: titleOf(h), prot: h.prot, scanned: h.aspartame, id: offId(h.code) }); go('etiquette') }
 }
 
 /** Reprend un repas entier : elle mange souvent la même chose. */
@@ -52,7 +61,7 @@ const Done = () => {
 }
 
 export const Add = ({ group }: { group?: string }) => {
-  const [q, setQ] = useState('')
+  const q = query.value
   const foods = allFoods(state.value), at = MEALS.find((m) => m.id === meal.value)!.at
   if (group && group in GROUPS) {
     const g = group as Group
@@ -74,13 +83,15 @@ export const Add = ({ group }: { group?: string }) => {
       <main class="body">
         <PastDay />
         <div class="find">
-          <label class="search"><Icon n="search" /><input id="q" type="search" placeholder="Chercher" aria-label="Chercher un aliment" autocomplete="off" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
+          <label class="search"><Icon n="search" /><input id="q" type="search" enterkeyhint="search" placeholder="Aliment, marque" aria-label="Chercher un aliment ou une marque" autocomplete="off" value={q}
+            onInput={(e) => (query.value = e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></label>
           <button class="scan" onClick={() => go('scan')}><Icon n="scan" />Scanner</button>
         </div>
         {q.trim() ? (
           <>
-            {found.length ? <FoodGrid fs={found.slice(0, 12)} /> : <p class="info">« {q.trim()} » n'est pas dans la liste.</p>}
-            <button class="btn alt" onClick={() => { toLabel(q.trim()); go('etiquette') }}><Icon n="label" />Lire son étiquette</button>
+            {found.length > 0 && <FoodGrid fs={found.slice(0, 12)} />}
+            <Online q={q} onPick={pick} />
+            <button class="btn alt" onClick={() => { toLabel({ name: q.trim() }); go('etiquette') }}><Icon n="label" />Lire son étiquette</button>
           </>
         ) : (
           <>
@@ -92,7 +103,7 @@ export const Add = ({ group }: { group?: string }) => {
             <div class="shelf wrap" role="group" aria-label="Rayons">
               {groups.map((g) => <button key={g} onClick={() => go('ajouter/' + g)}><span class="tile lg" style={{ background: GROUP_LOOK[g].tint }}><Pic n={GROUP_LOOK[g].icon} /></span>{GROUP_LOOK[g].short}</button>)}
             </div>
-            <button class="btn alt" onClick={() => { toLabel(''); go('etiquette') }}><Icon n="label" />Lire une étiquette</button>
+            <button class="btn alt" onClick={() => { toLabel(); go('etiquette') }}><Icon n="label" />Lire une étiquette</button>
           </>
         )}
       </main>

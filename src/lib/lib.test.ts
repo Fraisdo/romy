@@ -4,7 +4,7 @@ import { MEAL_GROUPS, MEALS, allFoods, dayKey, dayTotal, emptyState, favouritesF
 import { matches, search, quantity, GROUPS, BASE_FOODS } from './foods'
 import svg from '../assets/food.svg?raw'
 import { groupOf, ICON_NAMES, lookOf } from './icons'
-import { readProduct, validBarcode } from './off'
+import { readHits, readProduct, titleOf, validBarcode } from './off'
 
 const entry = (o: Partial<Entry> = {}): Entry => ({
   id: 'a', meal: 'midi', name: 'Pomme', foodId: 'pomme', grams: 50, unit: 'g', prot: 0.3, kind: 'vegetal', mg: 35, ...o,
@@ -109,6 +109,10 @@ describe('aspartame', () => {
       { ingredients_text_fr: 'eau, édulcorants (Aspartame)' },
       { ingredients_text: 'sweetener: E 951' },
       { ingredients_text_fr: 'Contient une source de phénylalanine' },
+      { ingredients_text: 'Enthält eine Phenylalaninquelle' },
+      { ingredients_tags: ['fr:aspartaam'] },
+      { ingredients_text: 'édesítőszer (aszpartám)' },
+      { additives: ['en:e950', 'en:e951'] },
     ]) expect(readProduct(p).aspartame).toBe('oui')
   })
   it('ne confond pas « rien trouvé » et « pas renseigné »', () => {
@@ -118,6 +122,19 @@ describe('aspartame', () => {
   it('distingue 0 g de protéines et valeur absente', () => {
     expect(readProduct({ nutriments: { proteins_100g: 0 } }).prot).toBe(0)
     expect(readProduct({ nutriments: {} }).prot).toBeNull()
+  })
+  it('réunit les fiches en double et garde celle qui sait', () => {
+    const p = (code: string, product_name: string, more = {}) => ({ code, product_name, brands: ['xx:coca-cola'], countries: ['en:france'], ...more })
+    const hits = readHits([
+      p('1', 'Coca zero', { unique_scans_n: 50 }),
+      p('2', 'Coca-Cola Zéro', { additives: ['en:e951'], unique_scans_n: 5, nutriments: { proteins_100g: 0 } }),
+      p('3', 'Coca Cola zero', { ingredients_text: 'eau' }),
+      p('4', 'Coca vanille'),
+      p('5', ''),
+    ])
+    expect(hits.map((h) => [h.code, h.aspartame])).toEqual([['2', 'oui'], ['3', 'non'], ['4', 'inconnu']])
+    expect(hits.map(titleOf)[0]).toBe('Coca-Cola Zéro')
+    expect(titleOf(readProduct({ product_name: 'Prince', brands: 'lu,mondelez' }))).toBe('Prince, Lu')
   })
   it('vérifie la clé du code-barres', () => {
     expect(validBarcode('5449000131805')).toBe(true)
@@ -129,7 +146,7 @@ describe('aspartame', () => {
 
 it('cherche sans accents', () => {
   expect(BASE_FOODS.filter((f) => matches(f, 'epi')).map((f) => f.id)).toEqual(['epinards'])
-  expect(BASE_FOODS.filter((f) => matches(f, 'boeuf')).map((f) => f.id)).toEqual(['boeuf'])
+  expect(BASE_FOODS.filter((f) => matches(f, 'boeuf')).map((f) => f.id)).toEqual(['boeuf', 'steak'])
 })
 
 describe('catalogue', () => {

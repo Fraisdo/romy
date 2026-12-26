@@ -35,8 +35,8 @@ export const Label = () => {
   const parts = ok ? partsOf(p, g, mgOf(kind)) : 0
   const left = day.value.quota - sumParts(day.value.entries) - parts
   const save = () => {
-    const title = name.trim() || 'Produit', id = uid(), saved = keep && !!name.trim(), s = state.value
-    if (saved) commit({ ...s, custom: [...s.custom, { id, name: title, prot: p, kind, usual: g, unit: 'g' }], favs: [...s.favs, id] })
+    const title = name.trim() || 'Produit', id = seed.id ?? uid(), saved = keep && !!name.trim(), s = state.value
+    if (saved) commit({ ...s, custom: [...s.custom.filter((f) => f.id !== id), { id, name: title, prot: p, kind, usual: g, unit: 'g' }], favs: [...s.favs.filter((f) => f !== id), id] })
     putEntry({ id: uid(), meal: meal.value, name: title, foodId: saved ? id : undefined, grams: g, unit: 'g', prot: p, kind, mg: mgOf(kind) }, `${title} : ${fmt(parts)} ajouté`)
     back()
   }

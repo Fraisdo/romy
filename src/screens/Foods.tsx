@@ -3,9 +3,12 @@ import { parseNum, partsOf, type Kind } from '../lib/calc'
 import { allFoods } from '../lib/data'
 import { baseOf, GROUPS, quantity, search, type Food, type Group } from '../lib/foods'
 import { GROUP_LOOK, groupOf } from '../lib/icons'
-import { back, commit, go, mgOf, state, uid } from '../lib/store'
+import { titleOf, type Hit } from '../lib/off'
+import { back, commit, go, labelSeed, mgOf, offId, query, route, state, uid } from '../lib/store'
 import { Bar, CerealNote, FoodTile, GroupTile, Heart, Icon, Parts, Pic } from '../ui'
+import { Impact } from './Impact'
 import { KindPicker } from './Label'
+import { checkHit, Online, showBlocked } from './Online'
 
 const Rows = ({ fs }: { fs: Food[] }) => (
   <>
@@ -26,15 +29,25 @@ const Rows = ({ fs }: { fs: Food[] }) => (
 const NewFood = () => <div class="dock"><button class="btn" onClick={() => go('aliment/nouveau')}><Icon n="plus" />Nouvel aliment</button></div>
 const inGroup = (g: Group) => allFoods(state.value).filter((f) => (g === 'perso' ? !baseOf(f.id) : groupOf(f) === g))
 
+/** Un produit trouvé en ligne s'ouvre dans la fiche d'aliment, déjà remplie. */
+const pick = async (found: Hit) => {
+  const from = route.value, h = await checkHit(found)
+  if (route.value !== from) return
+  if (h.aspartame === 'oui') return showBlocked(h)
+  labelSeed.value = { name: titleOf(h), prot: h.prot, scanned: h.aspartame === 'non' ? 'non' : 'inconnu', id: offId(h.code), usual: h.serving }
+  go('aliment/' + offId(h.code))
+}
+
 export const Foods = () => {
-  const [q, setQ] = useState('')
+  const q = query.value
   const found = q.trim() ? search(allFoods(state.value), q) : []
   return (
     <>
       <header class="bar"><h1>Aliments</h1></header>
       <main class="body">
-        <label class="search"><Icon n="search" /><input id="fq" type="search" placeholder="Chercher un aliment" aria-label="Chercher un aliment" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
-        {q.trim() ? (found.length ? <Rows fs={found} /> : <p class="info">Aucun aliment à ce nom.</p>) : (
+        <label class="search"><Icon n="search" /><input id="fq" type="search" enterkeyhint="search" placeholder="Chercher un aliment, une marque" aria-label="Chercher un aliment ou une marque" autocomplete="off" value={q}
+          onInput={(e) => (query.value = e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></label>
+        {q.trim() ? <><Rows fs={found} /><Online q={q} onPick={pick} /></> : (
           <div class="aisles">
             <button class="favs" onClick={() => go('favoris')}><Pic n="red-heart" />Ses favoris</button>
             {(Object.keys(GROUPS) as Group[]).filter((g) => inGroup(g).length).map((g) => (
@@ -43,6 +56,7 @@ export const Foods = () => {
             <button class="new" onClick={() => go('aliment/nouveau')}><Icon n="plus" />Nouveau</button>
           </div>
         )}
+        {!q.trim() && <Impact />}
       </main>
     </>
   )
@@ -67,17 +81,18 @@ export const Aisle = ({ id }: { id: string }) => {
 export const FoodForm = ({ id }: { id: string }) => {
   const s = state.value
   const f = allFoods(s).find((x) => x.id === id), base = !!baseOf(id), mine = s.custom.some((x) => x.id === id)
-  const str = (n?: number) => (n == null ? '' : String(n).replace('.', ','))
-  const [name, setName] = useState(f?.name ?? '')
-  const [prot, setProt] = useState(str(f?.prot))
-  const [usual, setUsual] = useState(str(f ? s.portions[id] ?? f.usual : undefined))
+  const seed = !f && labelSeed.value.id === id ? labelSeed.value : undefined
+  const str = (n?: number | null) => (n == null ? '' : String(n).replace('.', ','))
+  const [name, setName] = useState(f?.name ?? seed?.name ?? '')
+  const [prot, setProt] = useState(str(f?.prot ?? seed?.prot))
+  const [usual, setUsual] = useState(str(f ? s.portions[id] ?? f.usual : seed?.usual))
   const [kind, setKind] = useState<Kind>(f?.kind ?? 'mixte')
   const [picked, setPicked] = useState<Group | undefined>(f?.group)
   const group = groupOf({ id: f?.id, name, kind, group: picked })
   const p = parseNum(prot), u = parseNum(usual), ok = !!name.trim() && p >= 0 && p <= 100 && u > 0
   const without = () => { const { [id]: _, ...portions } = s.portions; return { portions, custom: s.custom.filter((x) => x.id !== id) } }
   const save = () => {
-    const food: Food = { id: f?.id ?? uid(), name: name.trim(), prot: p, kind, usual: u, unit: f?.unit ?? 'g', ...(!base && group !== 'perso' && { group }) }
+    const food: Food = { id: f?.id ?? seed?.id ?? uid(), name: name.trim(), prot: p, kind, usual: u, unit: f?.unit ?? 'g', ...(!base && group !== 'perso' && { group }) }
     const w = without()
     commit({ ...s, portions: w.portions, custom: mine ? s.custom.map((x) => (x.id === id ? food : x)) : [food, ...s.custom] }, `${food.name} enregistré`)
     back()
@@ -86,6 +101,7 @@ export const FoodForm = ({ id }: { id: string }) => {
     <>
       <Bar title={f ? 'Modifier' : 'Nouvel aliment'} right={(f || name) && <FoodTile f={{ id: f?.id, name, kind, group }} />} />
       <main class="body">
+        {seed && <p class={seed.scanned === 'non' ? 'info' : 'info warn'}>{seed.scanned === 'non' ? "Open Food Facts ne signale pas d'aspartame. Vérifie quand même la liste d'ingrédients." : "Ingrédients non renseignés pour ce produit. Cherche l'aspartame sur l'emballage avant de l'enregistrer."}</p>}
         <label class="field">Nom<input id="fn" value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>
         <div class="two">
           <label class="field">Protéines pour 100 {f?.unit ?? 'g'}<input id="fp" class="num" inputMode="decimal" value={prot} onInput={(e) => setProt(e.currentTarget.value)} /></label>

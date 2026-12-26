@@ -11,12 +11,13 @@ export interface Food {
   group?: Group
 }
 export type Group =
-  | 'pains' | 'gateaux' | 'sucre' | 'laitages' | 'fromages' | 'fruits' | 'boissons' | 'legumes' | 'feculents' | 'viandes' | 'perso'
+  | 'pains' | 'gateaux' | 'patisseries' | 'sucre' | 'laitages' | 'fromages' | 'fruits' | 'boissons' | 'legumes' | 'feculents' | 'viandes' | 'plats' | 'perso'
 
 export const GROUPS: Record<Group, string> = {
   perso: 'Mes aliments',
   pains: 'Pains et céréales',
-  gateaux: 'Brioches, gâteaux et biscuits',
+  gateaux: 'Brioches, goûters et biscuits',
+  patisseries: 'Viennoiseries et pâtisseries',
   sucre: 'Confiture, chocolat et bonbons',
   laitages: 'Yaourts et desserts',
   fromages: 'Fromages',
@@ -25,6 +26,7 @@ export const GROUPS: Record<Group, string> = {
   legumes: 'Légumes',
   feculents: 'Pâtes, riz et féculents',
   viandes: 'Viandes, poissons et œufs',
+  plats: 'Plats, soupes et sauces',
 }
 
 interface BaseFood extends Food {
@@ -42,6 +44,8 @@ const list = (group: Group, rows: [id: string, name: string, prot: number, kind:
   rows.map(([id, name, prot, kind, usual, extra]) => ({ id, name, prot, kind, usual, unit: 'g', group, ...extra }))
 
 const BRAND = "Valeur relevée sur Open Food Facts. La recette peut changer : compare avec l'étiquette."
+const GLASS = { unit: 'ml', piece: 'verre' } as const
+const ZERO = "Sur une version « zéro », « light » ou « sans sucres », vérifie qu'il n'y a pas d'aspartame."
 const RICE = 'Pas à 0 : le riz contient des protéines. Celles qui sont presque à 0 sont les vermicelles de soja (haricot mungo), transparents une fois cuits.'
 
 /**
@@ -57,6 +61,10 @@ export const BASE_FOODS: BaseFood[] = [
     ['biscotte', 'Biscottes', 11, 'cereale', 10],
     ['corn-flakes', 'Corn flakes', 6.9, 'cereale', 25, { alias: 'pétales maïs céréales' }],
     ['chocapic', 'Chocapic', 8.9, 'cereale', 25, { alias: 'céréales chocolat', tip: BRAND }],
+    ['miel-pops', 'Miel Pops', 5.4, 'cereale', 25, { alias: 'céréales kelloggs', tip: BRAND }],
+    ['frosties', 'Frosties', 4.5, 'cereale', 25, { alias: 'céréales kelloggs', tip: BRAND }],
+    ['pain-sans-gluten', 'Pain sans gluten', 4.8, 'cereale', 30],
+    ['galette-riz', 'Galettes de riz soufflé', 8.8, 'cereale', 8],
   ]),
   ...list('gateaux', [
     ['doowap', 'DooWap Harrys', 8.3, 'mixte', 40, { piece: 'brioche', alias: 'doo wap douap pépites chocolat', tip: BRAND }],
@@ -69,11 +77,33 @@ export const BASE_FOODS: BaseFood[] = [
     ['petit-ecolier', 'Petit Écolier', 6.5, 'mixte', 12.5, { piece: 'biscuit', alias: 'lu', tip: BRAND }],
     ['petit-beurre', 'Petit beurre', 8, 'mixte', 8.3, { piece: 'biscuit', alias: 'lu' }],
     ['brioche', 'Brioche', 8.3, 'mixte', 30],
+    ['oreo', 'Oreo', 5.4, 'mixte', 11, { piece: 'biscuit', tip: BRAND }],
+    ['st-michel', 'Galette St Michel', 7, 'mixte', 6.5, { piece: 'galette', alias: 'saint biscuit', tip: BRAND }],
+    ['pepito', 'Pépito', 7.3, 'mixte', 9.6, { piece: 'biscuit', alias: 'lu', tip: BRAND }],
+    ['granola', 'Cookie Granola', 5.7, 'mixte', 23, { piece: 'cookie', alias: 'lu biscuit', tip: BRAND }],
+    ['barre-cereales', 'Barre de céréales', 6.6, 'mixte', 21, { alias: 'grany' }],
+  ]),
+  ...list('patisseries', [
     ['croissant', 'Croissant', 7.3, 'mixte', 30],
     ['pain-chocolat', 'Pain au chocolat', 8.2, 'mixte', 30, { alias: 'chocolatine' }],
     ['crepe', 'Crêpe nature', 7.7, 'mixte', 30],
     ['gaufre', 'Gaufre', 6.2, 'mixte', 30],
     ['quatre-quarts', 'Quatre-quarts', 6, 'mixte', 30, { alias: 'gâteau' }],
+    ['pancake', 'Pancake', 5.5, 'mixte', 30],
+    ['muffin', 'Muffin au chocolat', 5.6, 'mixte', 40],
+    ['donut', 'Beignet, donut', 5.1, 'mixte', 40],
+    ['chausson', 'Chausson aux pommes', 4.2, 'mixte', 50],
+    ['eclair', 'Éclair', 5.8, 'mixte', 35, { alias: 'religieuse chocolat café' }],
+    ['chou-creme', 'Chou à la crème', 4.6, 'mixte', 35, { alias: 'chantilly pâtissière saint honoré' }],
+    ['mille-feuille', 'Mille-feuille', 3.9, 'mixte', 40],
+    ['flan', 'Flan pâtissier', 3.9, 'mixte', 40, { alias: 'parisien' }],
+    ['tarte-pommes', 'Tarte aux pommes', 2.5, 'mixte', 50],
+    ['tarte-fraises', 'Tarte aux fraises', 3.2, 'mixte', 50],
+    ['fraisier', 'Fraisier', 2.6, 'mixte', 50, { alias: 'framboisier gâteau' }],
+    ['gateau-chocolat', 'Gâteau au chocolat', 5.9, 'mixte', 30, { alias: 'fondant moelleux brownie' }],
+    ['tiramisu', 'Tiramisu', 4.3, 'mixte', 40],
+    ['buche', 'Bûche de Noël', 4.3, 'mixte', 40, { alias: 'gâteau' }],
+    ['galette-rois', 'Galette des rois', 7.6, 'mixte', 30, { alias: 'frangipane' }],
   ]),
   ...list('sucre', [
     ['confiture', 'Confiture', 0.6, 'vegetal', 15],
@@ -84,6 +114,13 @@ export const BASE_FOODS: BaseFood[] = [
     ['chocolat-noir', 'Chocolat noir', 6.4, 'mixte', 10],
     ['bueno', 'Kinder Bueno', 8.6, 'mixte', 21.5, { piece: 'barre', tip: BRAND }],
     ['bonbon', 'Bonbons gélifiés', 4.9, 'mixte', 15, { alias: 'gélatine', tip: "La gélatine apporte des protéines. Vérifie aussi l'aspartame sur les bonbons sans sucre." }],
+    ['ours-or', "Ours d'or Haribo", 6.9, 'mixte', 15, { alias: 'bonbon gélifié', tip: BRAND }],
+    ['kinder', 'Kinder Chocolat', 8.7, 'mixte', 12.5, { piece: 'barre', tip: BRAND }],
+    ['guimauve', 'Guimauve', 3.3, 'mixte', 10, { alias: 'marshmallow chamallow' }],
+    ['caramel', 'Caramel tendre', 2.2, 'mixte', 10, { alias: 'bonbon' }],
+    ['pate-fruits', 'Pâte de fruits', 1.7, 'mixte', 15, { alias: 'bonbon' }],
+    ['meringue', 'Meringue', 4.8, 'mixte', 10],
+    ['sucre', 'Sucre', 0, 'vegetal', 5],
   ]),
   ...list('laitages', [
     ['yaourt-soja', 'Yaourt soja nature Sojasun', 4.6, 'cereale', 100, { piece: 'pot', alias: 'yahourt', tip: BRAND }],
@@ -95,6 +132,14 @@ export const BASE_FOODS: BaseFood[] = [
     ['petit-suisse', 'Petit-suisse nature', 9.3, 'animal', 60, { piece: 'pot', alias: 'gervais' }],
     ['danette', 'Danette chocolat', 3.4, 'mixte', 125, { piece: 'pot', alias: 'crème dessert', tip: BRAND }],
     ['riz-lait', 'Riz au lait', 3, 'mixte', 60],
+    ['petit-suisse-fruits', 'Petit-suisse aux fruits', 6.3, 'animal', 50, { alias: 'gervais petits filous' }],
+    ['actimel', 'Actimel', 3.1, 'animal', 100, { piece: 'bouteille', alias: 'yaourt à boire', tip: BRAND }],
+    ['creme-caramel', 'Crème caramel', 4.7, 'mixte', 50, { alias: 'flan' }],
+    ['mousse-chocolat', 'Mousse au chocolat', 7.2, 'mixte', 30],
+    ['creme-fraiche', 'Crème fraîche', 2.6, 'animal', 15, { alias: 'crème liquide épaisse' }],
+    ['chantilly', 'Chantilly', 2.1, 'animal', 15, { alias: 'crème fouettée' }],
+    ['glace', 'Crème glacée', 3.9, 'mixte', 50, { alias: 'glace vanille chocolat' }],
+    ['glace-eau', "Glace à l'eau", 0.2, 'mixte', 60, { alias: 'mister freeze bâtonnet', tip: "Vérifie l'aspartame sur les glaces à l'eau « sans sucres »." }],
     ['sorbet', 'Sorbet', 0.5, 'vegetal', 60, { alias: 'glace' }],
   ]),
   ...list('fromages', [
@@ -104,6 +149,11 @@ export const BASE_FOODS: BaseFood[] = [
     ['babybel', 'Mini Babybel', 22, 'animal', 20, { piece: 'babybel', tip: BRAND }],
     ['emmental', 'Emmental', 28, 'animal', 5, { alias: 'gruyère râpé' }],
     ['camembert', 'Camembert', 20, 'animal', 5],
+    ['kiri', 'Kiri', 9, 'animal', 18, { piece: 'portion', alias: 'fromage frais', tip: BRAND }],
+    ['boursin', 'Boursin ail et fines herbes', 8.5, 'animal', 16, { alias: 'fromage frais', tip: BRAND }],
+    ['mozzarella', 'Mozzarella', 16.1, 'animal', 10],
+    ['comte', 'Comté', 27.2, 'animal', 5],
+    ['chevre', 'Bûche de chèvre', 18.4, 'animal', 5],
   ]),
   ...list('fruits', [
     ['pomme', 'Pomme', 0.3, 'vegetal', 100],
@@ -123,6 +173,15 @@ export const BASE_FOODS: BaseFood[] = [
     ['ananas', 'Ananas', 0.6, 'vegetal', 80],
     ['compote', 'Compote de pomme', 0.3, 'vegetal', 100],
     ['pompote', "Pom'Potes", 0.5, 'vegetal', 90, { piece: 'gourde', alias: 'compote materne', tip: BRAND }],
+    ['cerise', 'Cerises', 0.8, 'vegetal', 80],
+    ['prune', 'Prune', 0.9, 'vegetal', 80, { alias: 'mirabelle reine claude' }],
+    ['nectarine', 'Nectarine', 0.8, 'vegetal', 100, { alias: 'brugnon' }],
+    ['myrtille', 'Myrtilles', 0.9, 'vegetal', 60],
+    ['litchi', 'Litchi', 1.1, 'vegetal', 60],
+    ['kaki', 'Kaki', 0.9, 'vegetal', 80],
+    ['grenade', 'Grenade', 1.4, 'vegetal', 60],
+    ['datte', 'Dattes', 1.8, 'vegetal', 20],
+    ['raisin-sec', 'Raisins secs', 3, 'vegetal', 15],
   ]),
   ...list('boissons', [
     ['lait', 'Lait', 3.4, 'animal', 50, { unit: 'ml' }],
@@ -130,7 +189,17 @@ export const BASE_FOODS: BaseFood[] = [
     ['boisson-riz', 'Boisson au riz', 0.3, 'cereale', 150, { unit: 'ml', alias: 'lait de riz' }],
     ['boisson-amande', "Boisson à l'amande", 1.1, 'mixte', 100, { unit: 'ml', alias: "lait d'amande" }],
     ['boisson-soja', 'Boisson au soja', 3.8, 'cereale', 50, { unit: 'ml', alias: 'lait de soja' }],
-    ['jus-orange', "Jus d'orange", 0.7, 'vegetal', 150, { unit: 'ml' }],
+    ['jus-orange', "Jus d'orange", 0.7, 'vegetal', 150, { ...GLASS }],
+    ['jus-pomme', 'Jus de pomme', 0.3, 'vegetal', 150, { ...GLASS }],
+    ['jus-raisin', 'Jus de raisin', 0.3, 'vegetal', 150, { ...GLASS }],
+    ['jus-multi', 'Jus multifruit', 0.7, 'vegetal', 150, { ...GLASS, tip: "Entre 0,2 et 0,7 g selon la marque. C'est la valeur haute qui est comptée." }],
+    ['nectar', 'Nectar de fruits', 0.3, 'vegetal', 150, { ...GLASS, alias: 'jus abricot pêche ananas' }],
+    ['smoothie', 'Smoothie', 0.8, 'vegetal', 150, { ...GLASS }],
+    ['sirop', "Sirop à l'eau", 0.07, 'vegetal', 150, { ...GLASS, alias: 'grenadine menthe teisseire dilué', tip: `Pour un verre de sirop sucré déjà dilué. ${ZERO}` }],
+    ['limonade', 'Limonade', 0, 'vegetal', 150, { ...GLASS, tip: ZERO }],
+    ['cola', 'Coca-Cola classique', 0, 'vegetal', 150, { ...GLASS, alias: 'soda', tip: "Le classique sucré seulement. Le Zero et le Light contiennent de l'aspartame." }],
+    ['ice-tea', 'Thé glacé', 0.02, 'vegetal', 150, { ...GLASS, alias: 'ice tea lipton', tip: ZERO }],
+    ['oasis', 'Oasis, Orangina', 0.1, 'vegetal', 150, { ...GLASS, alias: 'soda fruits', tip: ZERO }],
   ]),
   ...list('legumes', [
     ['tomate', 'Tomate', 0.9, 'vegetal', 100],
@@ -147,6 +216,16 @@ export const BASE_FOODS: BaseFood[] = [
     ['avocat', 'Avocat', 1.6, 'vegetal', 50],
     ['courge', 'Butternut', 1.1, 'vegetal', 100, { alias: 'courge' }],
     ['champignon', 'Champignons', 2.4, 'vegetal', 50],
+    ['poivron', 'Poivron', 1.2, 'vegetal', 60],
+    ['aubergine', 'Aubergine', 1.3, 'vegetal', 80],
+    ['poireau', 'Poireaux', 2.6, 'vegetal', 80],
+    ['betterave', 'Betterave', 1.6, 'vegetal', 60],
+    ['radis', 'Radis', 0.9, 'vegetal', 40],
+    ['potiron', 'Potiron', 1.1, 'vegetal', 100, { alias: 'courge citrouille' }],
+    ['endive', 'Endive', 1.2, 'vegetal', 60],
+    ['celeri', 'Céleri-rave', 1.3, 'vegetal', 60],
+    ['pois-carottes', 'Petits pois et carottes', 3.4, 'cereale', 50],
+    ['olive', 'Olives', 1.4, 'vegetal', 15],
   ]),
   ...list('feculents', [
     ['vermicelle-soja', 'Vermicelles de soja cuits', 0.4, 'cereale', 120, { alias: 'nouilles chinoises transparentes haricot mungo pâtes', tip: "Ce sont les nouilles chinoises fines, transparentes une fois cuites. Sur le paquet : « vermicelles de soja » ou « haricot mungo ». Les nouilles au riz, au blé ou aux œufs ne sont pas à 0." }],
@@ -166,6 +245,9 @@ export const BASE_FOODS: BaseFood[] = [
     ['lentilles', 'Lentilles cuites', 10.1, 'cereale', 20],
     ['pois-chiches', 'Pois chiches cuits', 8.9, 'cereale', 20],
     ['haricots', 'Haricots rouges cuits', 9.7, 'cereale', 20],
+    ['gnocchi', 'Gnocchis', 5, 'cereale', 50],
+    ['polenta', 'Polenta cuite', 1.4, 'cereale', 80],
+    ['tortilla-chips', 'Chips de maïs', 6.7, 'cereale', 15, { alias: 'tortilla doritos' }],
   ]),
   ...list('viandes', [
     ['oeuf', 'Œuf', 13.5, 'animal', 10],
@@ -175,6 +257,24 @@ export const BASE_FOODS: BaseFood[] = [
     ['porc', 'Porc', 27, 'animal', 5],
     ['saumon', 'Saumon', 20, 'animal', 5],
     ['thon', 'Thon', 23, 'animal', 5],
+    ['cabillaud', 'Cabillaud', 24.5, 'animal', 5, { alias: 'poisson blanc' }],
+    ['steak', 'Steak haché', 26.1, 'animal', 5, { alias: 'boeuf viande' }],
+    ['knacki', 'Knacki', 15, 'animal', 35, { piece: 'saucisse', alias: 'francfort strasbourg', tip: BRAND }],
+    ['nuggets', 'Nuggets de poulet', 15.6, 'mixte', 20, { piece: 'nugget' }],
+    ['cordon-bleu', 'Cordon bleu', 14, 'mixte', 20],
+    ['poisson-pane', 'Poisson pané', 12, 'mixte', 20, { alias: 'bâtonnet' }],
+    ['surimi', 'Surimi', 7.5, 'mixte', 15, { alias: 'bâtonnet crabe' }],
+  ]),
+  ...list('plats', [
+    ['soupe', 'Soupe de légumes', 1.4, 'mixte', 200, { unit: 'ml', alias: 'velouté potage' }],
+    ['ratatouille', 'Ratatouille', 1.2, 'vegetal', 100],
+    ['pizza', 'Pizza margherita', 8.7, 'mixte', 30, { alias: 'fromage' }],
+    ['quiche', 'Quiche lorraine', 8.4, 'mixte', 30],
+    ['hamburger', 'Hamburger', 13.3, 'mixte', 30, { alias: 'burger' }],
+    ['lasagnes', 'Lasagnes à la viande', 6.3, 'mixte', 40, { alias: 'bolognaise' }],
+    ['sauce-tomate', 'Sauce tomate', 1.8, 'vegetal', 40],
+    ['ketchup', 'Ketchup', 1.3, 'vegetal', 10, { alias: 'sauce' }],
+    ['mayonnaise', 'Mayonnaise', 1.3, 'animal', 10, { alias: 'sauce' }],
   ]),
 ]
 

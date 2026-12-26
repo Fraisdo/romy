@@ -157,7 +157,20 @@ input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--bl
 .ic.heart.on svg { fill: var(--red); stroke: var(--red); }
 .again { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 10px 12px 10px 16px; margin-top: 8px; border-radius: 20px; background: var(--soft); text-align: left; } .again .round { background: var(--ink); color: #fff; } .again small::first-letter { text-transform: uppercase; } .again small { font-weight: 600; } .again .strip .pic { width: 28px; height: 28px; }
 .done { justify-content: space-between; padding: 6px 20px; } .done .strip { margin: 0; } .done .strip .pic { width: 30px; height: 30px; } .done small { color: inherit; opacity: .8; font-weight: 500; line-height: 1.2; } .done > span:last-child { text-align: right; line-height: 1.2; }
-.steps { display: flex; gap: 6px; margin: calc(8px + env(safe-area-inset-top)) 0 18px; } .steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); } .steps .on { background: var(--ink); }
-.pickfav h1 { font-size: 30px; line-height: 1.1; letter-spacing: -.02em; } .pickfav .sub { margin: 6px 0 14px; color: var(--mid); } .pickfav .hint { margin-top: 16px; }
+.steps { position: sticky; top: 0; z-index: 1; display: flex; gap: 5px; margin: 0 -20px; padding: calc(8px + env(safe-area-inset-top)) 20px 8px; background: #fff; }
+.steps button { flex: 1; display: grid; place-items: center; height: 50px; border-radius: 15px; background: var(--soft); } .steps button[aria-current] { background: var(--sun); box-shadow: inset 0 0 0 2px var(--ink); }
+.online { margin-top: 20px; }
+.hit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 8px 14px 8px 8px; margin-top: 8px; border-radius: 18px; background: var(--soft); text-align: left; } .hit strong { line-height: 1.2; overflow-wrap: anywhere; } .hit small { margin-top: 2px; }
+.hit.red { background: var(--red); color: #fff; } .hit.red small { color: inherit; font-weight: 600; } .hit.red > svg { width: 28px; height: 28px; } .hit small.bad { color: var(--red); }
+.hit[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--ink); } .hit[aria-disabled] { cursor: default; } .hit.ghost { opacity: .6; }
+.photo { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 12px; background: #fff; overflow: hidden; } .photo > * { grid-area: 1 / 1; } .photo img { width: 100%; height: 100%; object-fit: contain; background: #fff; } .online .hint { margin-top: 12px; }
+.impact { list-style: none; margin: 0; padding: 0; } .impact li { display: grid; grid-template-columns: 34px 1fr 54px; column-gap: 12px; align-items: center; padding: 9px 0; }
+.impact .pic { width: 34px; height: 34px; } .impact strong { display: inline; } .impact strong { margin-right: 6px; } .impact small { display: inline-block; } .impact .days { display: block; margin-top: 3px; color: var(--red); font-weight: 600; } .impact + .hint, section > .hint:last-child { margin-top: 12px; } .impact .parts b { font-size: 19px; }
+.track { position: relative; display: flex; height: 10px; margin-top: 5px; } .track i { height: 100%; background: var(--ink); border-radius: 0 4px 4px 0; min-width: 3px; }
+.track .cut { border-radius: 0; } .track .extra { background: var(--red); margin-left: 2px; }
+.track::after { content: ''; position: absolute; left: var(--quota); top: -3px; bottom: -3px; border-left: 2px dashed var(--mid); }
+.band { margin: 18px 0 2px; font-size: 14px; font-weight: 700; color: var(--mid); } .key { display: flex; align-items: center; gap: 8px; margin-top: 6px; } .key i { height: 16px; border-left: 2px dashed var(--mid); }
+
+.pickfav h1 { font-size: 30px; line-height: 1.1; letter-spacing: -.02em; } .pickfav { padding-top: calc(20px + env(safe-area-inset-top)); } .pickfav .sub { margin: 6px 0 14px; color: var(--mid); } .pickfav .sub b { color: var(--ink); white-space: nowrap; } .pickfav .hint { margin-top: 16px; }
 .dock.two { grid-template-columns: 1fr 2fr; align-items: center; }
 .aisles .favs { background: #ffe3e6; }

@@ -8,6 +8,7 @@ import { Aisle, FoodForm, Foods } from './screens/Foods'
 import { Favourites } from './screens/Favourites'
 import { History } from './screens/History'
 import { Label } from './screens/Label'
+import { Blocked } from './screens/Online'
 import { Portion } from './screens/Portion'
 import { Scan } from './screens/Scan'
 import { Settings } from './screens/Settings'
@@ -23,6 +24,7 @@ const Screen = () => {
     case 'favoris': return <Favourites />
     case 'portion': return <Portion />
     case 'etiquette': return <Label />
+    case 'bloque': return <Blocked />
     case 'scan': return <Scan />
     case 'historique': return <History />
     case 'aliments': return <Foods />

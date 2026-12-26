@@ -44,6 +44,9 @@ const save = (s: State) => {
   }
 }
 
+/** Texte cherché, gardé quand on ouvre un résultat puis qu'on revient. */
+export const query = signal('')
+
 /** Toute modification passe ici. Avec un texte, elle s'annonce et peut être annulée. */
 export const commit = (next: State, text?: string) => {
   const prev = state.value
@@ -66,6 +69,7 @@ export const putEntry = (e: Entry, text: string) => {
   const known = list.some((x) => x.id === e.id)
   const entries = known ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e]
   const s = state.value
+  query.value = ''
   commit(
     {
       ...s,
@@ -110,9 +114,14 @@ const isDayView = (r: string) => !r || r.startsWith('jour/')
 /** d = profondeur, h = profondeur de la dernière page de journée, day = jour passé en cours (absent pour aujourd'hui). */
 interface Pos { d: number; h?: number; day?: string }
 const pos = (): Pos => history.state ?? { d: 0, h: isDayView(hash()) ? 0 : undefined, day: pastDay(hash()) }
+/** Dernier écran avec une recherche : son texte ne suit pas dans l'autre. */
+let searching = ''
 const sync = () => {
   route.value = hash()
   date.value = pos().day ?? today.value
+  const at = route.value
+  if (isDayView(at) || (['ajouter', 'aliments'].includes(at) && at !== searching)) query.value = ''
+  if (['ajouter', 'aliments'].includes(at)) searching = at
   scrollTo(0, 0)
 }
 sync()
@@ -145,9 +154,9 @@ export interface Draft {
 }
 export const draft = signal<Draft | null>(null)
 export const portionOf = (f: Food) => state.value.portions[f.id] ?? f.usual
-export const openFood = (f: Food) => {
+export const openFood = (f: Food, replace = false) => {
   draft.value = { name: f.name, prot: f.prot, kind: f.kind, mg: mgOf(f.kind), unit: f.unit, grams: portionOf(f), foodId: f.id }
-  go('portion')
+  go('portion', replace)
 }
 export const toggleFav = (id: string) => {
   const s = state.value, on = s.favs.includes(id)
@@ -163,4 +172,6 @@ export const copyMeal = (entries: Entry[]) => {
   setDay({ entries: [...day.value.entries, ...copies] }, 'Repas repris')
 }
 /** Ce que le scan ou la recherche transmet à l'écran Étiquette. */
-export const labelSeed = signal<{ name: string; prot: number | null; scanned?: 'non' | 'inconnu' }>({ name: '', prot: null })
+export const labelSeed = signal<{ name: string; prot: number | null; scanned?: 'non' | 'inconnu'; id?: string; usual?: number }>({ name: '', prot: null })
+/** Id d'un aliment venu d'Open Food Facts : le même produit n'est jamais gardé deux fois. */
+export const offId = (code: string) => 'off-' + code

@@ -35,4 +35,4 @@ export const parseNum = (s: string) => {
   return /^(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN
 }
 
-export const plural = (n: number, word: string) => (Math.abs(n) < 2 ? word : word + 's')
+export const plural = (n: number, word: string) => (Math.round(Math.abs(n) * 10) < 20 ? word : word + 's')

@@ -6,7 +6,8 @@ import type { Meal } from './data'
 export const GROUP_LOOK: Record<Group, { icon: string; short: string; tint: string }> = {
   perso: { icon: 'star', short: 'Les miens', tint: '#e9e5f7' },
   pains: { icon: 'bread', short: 'Pains, céréales', tint: '#fbeacb' },
-  gateaux: { icon: 'cookie', short: 'Gâteaux', tint: '#f9dfcd' },
+  gateaux: { icon: 'madeleine', short: 'Goûters, biscuits', tint: '#f9dfcd' },
+  patisseries: { icon: 'shortcake', short: 'Pâtisseries', tint: '#fde3ea' },
   sucre: { icon: 'chocolate-bar', short: 'Sucré', tint: '#f3dce6' },
   laitages: { icon: 'yaourt', short: 'Yaourts', tint: '#dcecfb' },
   fromages: { icon: 'cheese-wedge', short: 'Fromages', tint: '#fff0b8' },
@@ -15,6 +16,7 @@ export const GROUP_LOOK: Record<Group, { icon: string; short: string; tint: stri
   legumes: { icon: 'carrot', short: 'Légumes', tint: '#def2d2' },
   feculents: { icon: 'spaghetti', short: 'Pâtes, riz', tint: '#f6ebcf' },
   viandes: { icon: 'poultry-leg', short: 'Viande, œuf', tint: '#f9dada' },
+  plats: { icon: 'pizza', short: 'Plats, sauces', tint: '#fbe3cf' },
 }
 export const MEAL_ICON: Record<Meal, string> = {
   matin: 'hot-beverage', midi: 'fork-and-knife-with-plate', gouter: 'cookie', soir: 'crescent-moon',
@@ -41,19 +43,30 @@ const FOOD_ICON: Record<string, string> = {
   riz: 'cooked-rice', semoule: 'pot-of-food', quinoa: 'cooked-rice', 'pomme-terre': 'potato', puree: 'bowl-with-spoon', frites: 'french-fries',
   'patate-douce': 'roasted-sweet-potato', chips: 'potato', lentilles: 'beans', 'pois-chiches': 'beans', haricots: 'beans',
   oeuf: 'egg', jambon: 'bacon', poulet: 'poultry-leg', boeuf: 'cut-of-meat', porc: 'cut-of-meat', saumon: 'fish', thon: 'fish',
+  'miel-pops': 'bowl-with-spoon', frosties: 'bowl-with-spoon', oreo: 'sable-choco', 'st-michel': 'petit-beurre', pepito: 'sable-choco', pancake: 'pancakes',
+  muffin: 'cupcake', donut: 'doughnut', chausson: 'croissant', 'barre-cereales': 'chocolate-bar',
+  'ours-or': 'candy', guimauve: 'lollipop', caramel: 'candy', 'pate-fruits': 'candy', meringue: 'soft-ice-cream', sucre: 'sucre',
+  'creme-caramel': 'custard', glace: 'soft-ice-cream', 'glace-eau': 'ice-cream', boursin: 'tartare',
+  cerise: 'cherries', prune: 'blueberries', nectarine: 'peach', myrtille: 'blueberries', litchi: 'cherries', kaki: 'tomato', datte: 'chestnut', 'raisin-sec': 'grapes', nectar: 'jus',
+  'jus-pomme': 'jus', 'jus-raisin': 'jus', 'jus-multi': 'jus', smoothie: 'cup-with-straw', sirop: 'sirop', limonade: 'cup-with-straw', cola: 'cup-with-straw', 'ice-tea': 'cup-with-straw', oasis: 'cup-with-straw',
+  eclair: 'chocolate-bar', flan: 'custard', 'tarte-pommes': 'green-apple', 'tarte-fraises': 'strawberry', 'mousse-chocolat': 'custard', 'creme-fraiche': 'yaourt', chantilly: 'soft-ice-cream', hamburger: 'hamburger',
+  poivron: 'bell-pepper', aubergine: 'eggplant', poireau: 'leafy-green', betterave: 'betterave', radis: 'radis', potiron: 'butternut', endive: 'leafy-green', celeri: 'leafy-green',
+  'pois-carottes': 'pea-pod', olive: 'olive', gnocchi: 'potato', polenta: 'ear-of-corn', 'tortilla-chips': 'ear-of-corn',
+  cabillaud: 'fish', steak: 'cut-of-meat', knacki: 'hot-dog', 'poisson-pane': 'fish', surimi: 'fish',
+  soupe: 'pot-of-food', ratatouille: 'pot-of-food', lasagnes: 'spaghetti', 'sauce-tomate': 'tomato', ketchup: 'ketchup', mayonnaise: 'mayonnaise',
 }
 
 /** Devine l'image et le rayon d'un produit ajouté à la main, d'après son nom. Le premier mot reconnu gagne. */
 const HINTS: [string, string, Group][] = [
-  ['yaourt yahourt yogourt yogurt skyr suisse', 'yaourt', 'laitages'], ['danette flan creme mousse', 'custard', 'laitages'], ['glace sorbet', 'ice-cream', 'laitages'],
+  ['yaourt yahourt yogourt yogurt skyr suisse filou filous', 'yaourt', 'laitages'], ['danette flan creme mousse', 'custard', 'laitages'], ['glace sorbet', 'ice-cream', 'laitages'],
   ['tartare boursin', 'tartare', 'fromages'], ['babybel', 'babybel', 'fromages'], ['fromage kiri mozzarella emmental comte chevre camembert', 'cheese-wedge', 'fromages'],
-  ['madeleine', 'madeleine', 'gateaux'], ['brioche', 'brioche', 'gateaux'], ['croissant', 'croissant', 'gateaux'], ['crepe pancake', 'pancakes', 'gateaux'], ['gaufre', 'waffle', 'gateaux'],
-  ['biscuit cookie granola sable', 'cookie', 'gateaux'], ['gateau cake moelleux tarte', 'shortcake', 'gateaux'],
+  ['madeleine', 'madeleine', 'gateaux'], ['brioche', 'brioche', 'gateaux'], ['croissant chausson', 'croissant', 'patisseries'], ['crepe pancake', 'pancakes', 'patisseries'], ['gaufre', 'waffle', 'patisseries'], ['donut beignet', 'doughnut', 'patisseries'], ['muffin', 'cupcake', 'patisseries'],
+  ['biscuit cookie granola sable', 'cookie', 'gateaux'], ['gateau cake moelleux tarte eclair buche brownie', 'shortcake', 'patisseries'],
   ['cereale muesli petales', 'bowl-with-spoon', 'pains'], ['pain biscotte tartine cracotte', 'bread', 'pains'],
-  ['confiture gelee', 'confiture', 'sucre'], ['tartiner', 'tartiner', 'sucre'], ['chocolat kinder', 'chocolate-bar', 'sucre'], ['bonbon', 'candy', 'sucre'], ['miel', 'honey-pot', 'sucre'],
-  ['compote gourde', 'gourde', 'fruits'], ['fruit pomme', 'red-apple', 'fruits'], ['jus sirop', 'jus', 'boissons'], ['lait boisson', 'glass-of-milk', 'boissons'], ['soda eau limonade the', 'beverage-box', 'boissons'],
+  ['confiture gelee', 'confiture', 'sucre'], ['tartiner', 'tartiner', 'sucre'], ['chocolat kinder', 'chocolate-bar', 'sucre'], ['bonbon haribo chewing carambar', 'candy', 'sucre'], ['miel', 'honey-pot', 'sucre'],
+  ['compote gourde', 'gourde', 'fruits'], ['fruit pomme', 'red-apple', 'fruits'], ['sirop', 'sirop', 'boissons'], ['jus', 'jus', 'boissons'], ['coca cola soda limonade ice orangina fanta sprite', 'cup-with-straw', 'boissons'], ['lait boisson', 'glass-of-milk', 'boissons'], ['eau the', 'beverage-box', 'boissons'],
   ['vermicelle nouille', 'steaming-bowl', 'feculents'], ['pate spaghetti coquillette penne', 'spaghetti', 'feculents'], ['riz quinoa', 'cooked-rice', 'feculents'], ['puree gnocchi', 'potato', 'feculents'], ['frite', 'french-fries', 'feculents'],
-  ['soupe legume', 'carrot', 'legumes'], ['jambon saucisson lardon', 'bacon', 'viandes'], ['poulet dinde nugget', 'poultry-leg', 'viandes'], ['steak boeuf viande', 'cut-of-meat', 'viandes'], ['poisson saumon thon surimi', 'fish', 'viandes'], ['oeuf', 'egg', 'viandes'],
+  ['soupe veloute potage', 'pot-of-food', 'plats'], ['pizza', 'pizza', 'plats'], ['lasagne', 'spaghetti', 'plats'], ['ketchup', 'ketchup', 'plats'], ['mayonnaise', 'mayonnaise', 'plats'], ['legume', 'carrot', 'legumes'], ['jambon saucisson lardon', 'bacon', 'viandes'], ['poulet dinde nugget', 'poultry-leg', 'viandes'], ['steak boeuf viande', 'cut-of-meat', 'viandes'], ['poisson saumon thon surimi', 'fish', 'viandes'], ['oeuf', 'egg', 'viandes'],
 ]
 export const guess = (name: string) => {
   for (const w of words(name)) {

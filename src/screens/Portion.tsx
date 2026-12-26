@@ -52,10 +52,11 @@ export const Portion = () => {
         </div>
         <input type="range" id="slide" min="0" max={top} step="5" value={Math.min(g, top)} aria-label="Portion" onInput={(e) => setText(e.currentTarget.value)} />
         <div class="max">
-          <span>Maximum possible<b>{max === Infinity ? 'aucune protéine' : `${max} ${d.unit}`}</b></span>
-          {max !== Infinity && max > 0 && <button onClick={() => set(max)}>Mettre le max</button>}
+          <span>Maximum possible<b>{max === Infinity ? 'aucune protéine' : max > 2000 ? `plus de 2 ${d.unit === 'ml' ? 'litres' : 'kg'}` : `${max} ${d.unit}`}</b></span>
+          {max <= 2000 && max > 0 && <button onClick={() => set(max)}>Mettre le max</button>}
         </div>
         {base?.tip && <p class="info">{base.tip}</p>}
+        {d.foodId?.startsWith('off-') && <p class="info">Produit repris d'Open Food Facts. Compare les protéines avec l'emballage et vérifie qu'il n'y a pas d'aspartame.</p>}
         {old && (
           <>
         <h2>Repas</h2>

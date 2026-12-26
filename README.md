@@ -10,7 +10,7 @@ npm run build
 ```
 
 - `http://localhost:5173/?demo` : données d'exemple, dans un stockage séparé des vraies données.
-- Tout reste dans le navigateur. Seul le scan envoie un code-barres à Open Food Facts.
+- Tout reste dans le navigateur. Seuls le code-barres scanné ou le texte cherché partent vers Open Food Facts, rien d'autre.
 
 ## Règles de calcul (`src/lib/calc.ts`)
 
