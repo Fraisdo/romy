@@ -152,6 +152,25 @@ export const parseState = (text: string): State | null => {
   return s
 }
 
+/**
+ * Ajoute une copie aux données du téléphone. Sert aussi à s'échanger les repas entre parents : une journée notée
+ * des deux côtés garde les lignes de chacun, et réimporter la même copie ne crée pas de doublon.
+ */
+export const mergeStates = (now: State, copy: State): State => {
+  const days = { ...now.days }, ids = new Set(copy.custom.map((f) => f.id))
+  for (const [k, d] of Object.entries(copy.days)) {
+    const mine = days[k], theirs = new Map(d.entries.map((e) => [e.id, e])), known = new Set(mine?.entries.map((e) => e.id))
+    days[k] = !mine ? d : {
+      quota: d.quota, doses: Math.max(mine.doses, d.doses),
+      entries: [...mine.entries.map((e) => theirs.get(e.id) ?? e), ...d.entries.filter((e) => !known.has(e.id))],
+    }
+  }
+  return {
+    ...copy, days, legacy: { ...now.legacy, ...copy.legacy }, portions: { ...now.portions, ...copy.portions },
+    custom: [...copy.custom, ...now.custom.filter((f) => !ids.has(f.id))], favs: [...new Set([...copy.favs, ...now.favs])], welcomed: true,
+  }
+}
+
 const cell = (x: string) => {
   const safe = /^[=+\-@\t]/.test(x) ? "'" + x : x
   return /[;"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe

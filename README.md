@@ -2,6 +2,8 @@
 
 Suivi quotidien des parts de phénylalanine (PCU), pensé pour le téléphone. 1 part = 20 mg.
 
+En ligne : https://fraisdo.github.io/romy/ (republié à chaque envoi sur `main`, si les tests passent).
+
 ```
 npm install
 npm run dev      # http://localhost:5173

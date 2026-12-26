@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fmt, maxGrams, mgPerG, parseNum, partsOf } from './calc'
-import { MEAL_GROUPS, MEALS, allFoods, dayKey, dayTotal, emptyState, favouritesFor, parseRomyCsv, parseState, recentMeals, reportCsv, shiftDay, sumParts, type Entry } from './data'
+import { MEAL_GROUPS, MEALS, mergeStates, allFoods, dayKey, dayTotal, emptyState, favouritesFor, parseRomyCsv, parseState, recentMeals, reportCsv, shiftDay, sumParts, type Entry } from './data'
 import { matches, search, quantity, GROUPS, BASE_FOODS } from './foods'
 import svg from '../assets/food.svg?raw'
 import { groupOf, ICON_NAMES, lookOf } from './icons'
@@ -93,6 +93,16 @@ describe('import et export', () => {
     expect(parseState('{}')).toBeNull()
     expect(parseState('nope')).toBeNull()
     expect(parseState(JSON.stringify({ ...s, days: { '2026-01-02': { entries: [{ ...entry(), prot: 'x' }] } } }))).toBeNull()
+  })
+  it("réunit les repas de deux téléphones sans perte ni doublon", () => {
+    const k = '2026-01-02', day = (...ids: string[]) => ({ quota: 29, doses: 0, entries: ids.map((id) => entry({ id })) })
+    const mine = { ...emptyState(), favs: ['riz'], days: { [k]: day('a', 'b') } }
+    const theirs = { ...emptyState(), favs: ['pomme'], days: { [k]: day('b', 'c'), '2026-01-03': day('d') } }
+    const once = mergeStates(mine, theirs), got = (s: typeof once) => s.days[k].entries.map((e) => e.id)
+    expect(got(once)).toEqual(['a', 'b', 'c'])
+    expect(got(mergeStates(once, theirs))).toEqual(['a', 'b', 'c'])
+    expect(once.days['2026-01-03'].entries).toHaveLength(1)
+    expect(once.favs.sort()).toEqual(['pomme', 'riz'])
   })
   it('neutralise les formules dans le bilan', () => {
     const s = emptyState()

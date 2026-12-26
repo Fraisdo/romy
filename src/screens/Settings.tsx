@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
-import { parseNum } from '../lib/calc'
-import { emptyState, parseRomyCsv, parseState } from '../lib/data'
+import { parseNum, plural } from '../lib/calc'
+import { emptyState, mergeStates, parseRomyCsv, parseState } from '../lib/data'
 import { commit, isDemo, say, setQuota, state, today } from '../lib/store'
 import { Bar, CerealNote } from '../ui'
 import { download } from './History'
@@ -22,12 +22,8 @@ export const Settings = () => {
     }
     const b = parseState(text)
     if (!b) return say("Ce fichier n'est pas une sauvegarde lisible. Rien n'a été modifié.")
-    const ids = new Set(b.custom.map((f) => f.id))
-    commit({
-      ...b,
-      days: { ...now.days, ...b.days }, legacy: { ...now.legacy, ...b.legacy }, portions: { ...now.portions, ...b.portions },
-      custom: [...b.custom, ...now.custom.filter((f) => !ids.has(f.id))], favs: [...new Set([...b.favs, ...now.favs])], welcomed: true,
-    }, `${Object.keys(b.days).length} jours restaurés`)
+    const n = Object.keys(b.days).length
+    commit(mergeStates(now, b), `${n} ${plural(n, 'jour')} ${plural(n, 'ajouté')}`)
   }
   return (
     <>
@@ -48,9 +44,9 @@ export const Settings = () => {
         <CerealNote mg={s.cereal} />
 
         <h2>Sauvegarde</h2>
-        <p class="hint">Tout reste sur ce téléphone. Garde une copie de temps en temps.</p>
+        <p class="hint">Tout reste sur ce téléphone. Garde une copie de temps en temps, ou envoie-la à l'autre parent : ses repas s'ajoutent aux tiens.</p>
         <button class="btn alt" onClick={() => download(`romy-${today.value}.json`, JSON.stringify(s), 'application/json')}>Enregistrer une copie</button>
-        <label class="btn alt">Restaurer une copie ou un CSV RomyTool<input id="file" type="file" accept=".json,.csv,application/json,text/csv" onChange={(e) => restore(e.currentTarget)} /></label>
+        <label class="btn alt">Importer une copie ou un CSV RomyTool<input id="file" type="file" accept=".json,.csv,application/json,text/csv" onChange={(e) => restore(e.currentTarget)} /></label>
 
         {!isDemo && <button class="link bad" onClick={() => { if (!sure) return setSure(true); setSure(false); commit(emptyState(), 'Tout est effacé') }}>{sure ? 'Toucher encore pour tout effacer' : 'Tout effacer'}</button>}
       </main>

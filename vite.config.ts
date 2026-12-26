@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Adresses relatives : le site vit dans un sous-dossier sur GitHub Pages.
+  base: './',
   plugins: [
     preact(),
     VitePWA({
