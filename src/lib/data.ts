@@ -25,7 +25,7 @@ export interface Day { quota: number; entries: Entry[]; doses: number }
 export interface State {
   v: 1
   quota: number
-  dosesTarget: number
+  treatment: number
   cereal: 35 | 50
   days: Record<string, Day>
   /** Totaux repris de RomyTool, sans détail des aliments. */
@@ -36,7 +36,7 @@ export interface State {
 }
 
 export const emptyState = (): State => ({
-  v: 1, quota: 29, dosesTarget: 3, cereal: 50, days: {}, legacy: {}, custom: [], portions: {},
+  v: 1, quota: 29, treatment: 0, cereal: 50, days: {}, legacy: {}, custom: [], portions: {},
 })
 
 /** Date locale, jamais toISOString : entre minuit et 2 h, l'UTC est encore la veille. */
@@ -113,7 +113,7 @@ export const parseState = (text: string): State | null => {
   if (!r || r.v !== 1 || !num(r.quota, 1, 500) || typeof r.days !== 'object' || !r.days) return null
   const s = emptyState()
   s.quota = r.quota
-  if (num(r.dosesTarget, 0, 10)) s.dosesTarget = r.dosesTarget
+  if (num(r.treatment, 0, 10)) s.treatment = r.treatment
   s.cereal = r.cereal === 35 ? 35 : 50
   for (const [k, d] of Object.entries<any>(r.days)) {
     if (!isKey(k) || !Array.isArray(d?.entries) || !d.entries.every(okEntry)) return null

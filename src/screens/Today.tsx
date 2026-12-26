@@ -17,7 +17,7 @@ const edit = (e: Entry) => {
 export const Today = () => {
   const d = day.value, k = date.value, isToday = k === today.value
   const eaten = sumParts(d.entries), left = d.quota - eaten, over = left < -0.05
-  const target = Math.max(state.value.dosesTarget, d.doses)
+  const target = state.value.treatment
   const legacy = !d.entries.length && state.value.legacy[k]
   return (
     <>
@@ -64,7 +64,7 @@ export const Today = () => {
         })}
         {target > 0 && (
           <div class="row">
-            <span class="grow"><strong>Substitut</strong><small>{d.doses} {plural(d.doses, 'prise')} sur {state.value.dosesTarget}</small></span>
+            <span class="grow"><strong>Traitement</strong><small>{d.doses} {plural(d.doses, 'prise')} sur {target}</small></span>
             <span class="pips">
               {Array.from({ length: target }, (_, i) => (
                 <button key={i} class={i < d.doses ? 'on' : ''} aria-pressed={i < d.doses} aria-label={`Prise ${i + 1}`}

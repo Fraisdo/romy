@@ -39,8 +39,9 @@ export const Settings = () => {
         </form>
         <p class="hint">{ok ? `Soit ${Math.round(q * 20)} mg de phénylalanine. ` : ''}Les jours passés gardent leur ancien quota.</p>
 
-        <h2>Prises de substitut par jour</h2>
-        <div class="chips">{[0, 2, 3, 4, 5].map((n) => <button key={n} aria-pressed={s.dosesTarget === n} onClick={() => commit({ ...s, dosesTarget: n })}>{n || 'Aucune'}</button>)}</div>
+        <h2>Traitement à cocher chaque jour</h2>
+        <p class="hint">Un simple pense-bête, sans effet sur les parts.</p>
+        <div class="chips">{[0, 1, 2, 3, 4].map((n) => <button key={n} aria-pressed={s.treatment === n} onClick={() => commit({ ...s, treatment: n })}>{n || 'Non'}</button>)}</div>
 
         <h2>Pain, céréales et légumineuses</h2>
         <div class="chips">{([50, 35] as const).map((n) => <button key={n} aria-pressed={s.cereal === n} onClick={() => commit({ ...s, cereal: n })}>× 0,{n}</button>)}</div>

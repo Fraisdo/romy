@@ -25,10 +25,10 @@ export const demoState = (): State => {
   for (let i = 1; i <= 30; i++) {
     const scale = [1.1, 1.05, 1.16, 1, 1.12, 1.06, 1.3][i % 7]
     const lines = MENUS[i % 3].map(([m, id, g]): Line => [m, id, Math.round((g * scale) / 5) * 5])
-    s.days[shiftDay(now, -i)] = { quota: 29, doses: 3, entries: lines.map(make) }
+    s.days[shiftDay(now, -i)] = { quota: 29, doses: 0, entries: lines.map(make) }
   }
   s.days[now] = {
-    quota: 29, doses: 2,
+    quota: 29, doses: 0,
     entries: ([['matin', 'demo-pain', 40], ['matin', 'banane', 80], ['midi', 'pomme-terre', 150], ['midi', 'carotte', 80], ['midi', 'yaourt', 60], ['gouter', 'fraise', 120]] as Line[]).map(make),
   }
   return s
