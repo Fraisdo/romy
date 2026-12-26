@@ -1,0 +1,148 @@
+import { partsOf, type Kind } from './calc'
+import { BASE_FOODS, type Food } from './foods'
+
+export type Meal = 'matin' | 'midi' | 'gouter' | 'soir'
+export const MEALS: { id: Meal; label: string; short: string; at: string }[] = [
+  { id: 'matin', label: 'Petit-déjeuner', short: 'Matin', at: 'au petit-déjeuner' },
+  { id: 'midi', label: 'Déjeuner', short: 'Midi', at: 'au déjeuner' },
+  { id: 'gouter', label: 'Goûter', short: 'Goûter', at: 'au goûter' },
+  { id: 'soir', label: 'Dîner', short: 'Soir', at: 'au dîner' },
+]
+
+/** Une ligne garde sa teneur et son coefficient : changer un réglage ne réécrit jamais le passé. */
+export interface Entry {
+  id: string
+  meal: Meal
+  name: string
+  foodId?: string
+  grams: number
+  unit: 'g' | 'ml'
+  prot: number
+  kind: Kind
+  mg: number
+}
+export interface Day { quota: number; entries: Entry[]; doses: number }
+export interface State {
+  v: 1
+  quota: number
+  dosesTarget: number
+  cereal: 35 | 50
+  days: Record<string, Day>
+  /** Totaux repris de RomyTool, sans détail des aliments. */
+  legacy: Record<string, { parts: number; quota: number }>
+  /** Aliments ajoutés, ou versions corrigées des aliments de base (même id). */
+  custom: Food[]
+  portions: Record<string, number>
+}
+
+export const emptyState = (): State => ({
+  v: 1, quota: 29, dosesTarget: 3, cereal: 50, days: {}, legacy: {}, custom: [], portions: {},
+})
+
+/** Date locale, jamais toISOString : entre minuit et 2 h, l'UTC est encore la veille. */
+export const dayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const toDate = (key: string) => {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+export const shiftDay = (key: string, n: number) => {
+  const d = toDate(key)
+  d.setDate(d.getDate() + n)
+  return dayKey(d)
+}
+const isKey = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && dayKey(toDate(s)) === s
+
+export const mealAt = (d = new Date()): Meal => {
+  const h = d.getHours() + d.getMinutes() / 60
+  return h < 10.5 ? 'matin' : h < 15 ? 'midi' : h < 18 ? 'gouter' : 'soir'
+}
+
+export const entryParts = (e: Entry) => partsOf(e.prot, e.grams, e.mg)
+export const sumParts = (es: Entry[]) => es.reduce((t, e) => t + entryParts(e), 0)
+
+export const dayOf = (s: State, key: string): Day => s.days[key] ?? { quota: s.quota, entries: [], doses: 0 }
+
+/** Total d'une journée, ou null si rien n'a été noté ce jour-là. */
+export const dayTotal = (s: State, key: string): { parts: number; quota: number } | null => {
+  const d = s.days[key]
+  if (d?.entries.length) return { parts: sumParts(d.entries), quota: d.quota }
+  return s.legacy[key] ?? null
+}
+
+export const allFoods = (s: State): Food[] => {
+  const over = new Map(s.custom.map((f) => [f.id, f]))
+  return [...s.custom.filter((f) => !BASE_FOODS.some((b) => b.id === f.id)), ...BASE_FOODS.map((b) => over.get(b.id) ?? b)]
+}
+
+/** Aliments les plus notés à ce repas, du plus au moins fréquent. */
+export const frequentFoods = (s: State, meal: Meal, limit = 5): Food[] => {
+  const n = new Map<string, number>()
+  for (const d of Object.values(s.days))
+    for (const e of d.entries) if (e.foodId && e.meal === meal) n.set(e.foodId, (n.get(e.foodId) ?? 0) + 1)
+  return allFoods(s)
+    .filter((f) => n.has(f.id))
+    .sort((a, b) => n.get(b.id)! - n.get(a.id)!)
+    .slice(0, limit)
+}
+
+/** Lit l'export CSV de RomyTool : Date,Parts Consommées,Quota */
+export const parseRomyCsv = (text: string): State['legacy'] => {
+  const out: State['legacy'] = {}
+  for (const line of text.split(/\r?\n/).slice(1)) {
+    const [date = '', parts, quota] = line.split(',').map((x) => x.trim())
+    const p = Number(parts), q = Number(quota)
+    if (isKey(date) && parts && quota && p >= 0 && q > 0) out[date] = { parts: p, quota: q }
+  }
+  return out
+}
+
+const num = (x: unknown, min: number, max: number): x is number =>
+  typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max
+const KIND = ['vegetal', 'cereale', 'animal', 'mixte']
+const okEntry = (e: any): e is Entry =>
+  !!e && typeof e.id === 'string' && typeof e.name === 'string' && MEALS.some((m) => m.id === e.meal) &&
+  num(e.grams, 0, 1e5) && num(e.prot, 0, 100) && num(e.mg, 1, 100) && KIND.includes(e.kind)
+const okFood = (f: any): f is Food =>
+  !!f && typeof f.id === 'string' && typeof f.name === 'string' && num(f.prot, 0, 100) && num(f.usual, 0, 1e5) && KIND.includes(f.kind)
+
+/** Lit une sauvegarde. Renvoie null si ce n'en est pas une, plutôt que d'accepter des données abîmées. */
+export const parseState = (text: string): State | null => {
+  let r: any
+  try { r = JSON.parse(text) } catch { return null }
+  if (!r || r.v !== 1 || !num(r.quota, 1, 500) || typeof r.days !== 'object' || !r.days) return null
+  const s = emptyState()
+  s.quota = r.quota
+  if (num(r.dosesTarget, 0, 10)) s.dosesTarget = r.dosesTarget
+  s.cereal = r.cereal === 35 ? 35 : 50
+  for (const [k, d] of Object.entries<any>(r.days)) {
+    if (!isKey(k) || !Array.isArray(d?.entries) || !d.entries.every(okEntry)) return null
+    s.days[k] = { quota: num(d.quota, 1, 500) ? d.quota : s.quota, doses: num(d.doses, 0, 10) ? d.doses : 0, entries: d.entries }
+  }
+  for (const [k, d] of Object.entries<any>(r.legacy ?? {}))
+    if (isKey(k) && num(d?.parts, 0, 1e4) && num(d?.quota, 1, 500)) s.legacy[k] = { parts: d.parts, quota: d.quota }
+  if (Array.isArray(r.custom)) s.custom = r.custom.filter(okFood)
+  for (const [k, g] of Object.entries(r.portions ?? {})) if (num(g, 0, 1e5)) s.portions[k] = g
+  return s
+}
+
+const cell = (x: string) => {
+  const safe = /^[=+\-@\t]/.test(x) ? "'" + x : x
+  return /[;"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+}
+const dec = (n: number) => (Math.round(n * 100) / 100).toString().replace('.', ',')
+
+/** Bilan lisible dans Excel en français (point-virgule, virgule décimale). */
+export const reportCsv = (s: State, keys: string[]) => {
+  const rows = ['Date;Repas;Aliment;Quantité;Parts;Total du jour;Quota']
+  for (const k of keys) {
+    const t = dayTotal(s, k)
+    if (!t) continue
+    const es = s.days[k]?.entries ?? []
+    if (!es.length) rows.push(`${k};;(total importé);;;${dec(t.parts)};${t.quota}`)
+    for (const m of MEALS)
+      for (const e of es.filter((x) => x.meal === m.id))
+        rows.push([k, m.label, cell(e.name), `${dec(e.grams)} ${e.unit}`, dec(entryParts(e)), dec(t.parts), t.quota].join(';'))
+  }
+  return '\ufeff' + rows.join('\r\n')
+}

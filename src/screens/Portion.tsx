@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'preact/hooks'
+import { fmt, maxGrams, parseNum, partsOf, plural } from '../lib/calc'
+import { MEALS, sumParts } from '../lib/data'
+import { day, draft, go, home, meal, putEntry, removeEntry, uid } from '../lib/store'
+import { Bar, CerealNote, Dots, Icon } from '../ui'
+
+export const Portion = () => {
+  const d = draft.value
+  const [text, setText] = useState(d ? String(d.grams).replace('.', ',') : '')
+  useEffect(() => { if (!d) go('', true) }, [])
+  if (!d) return null
+  const old = day.value.entries.find((e) => e.id === d.entryId)
+  const eaten = sumParts(day.value.entries.filter((e) => e !== old)), quota = day.value.quota
+  const grams = parseNum(text), g = Number.isNaN(grams) ? 0 : grams
+  const parts = partsOf(d.prot, g, d.mg), left = quota - eaten - parts, over = left < -1e-6
+  const max = maxGrams(quota - eaten, d.prot, d.mg)
+  const top = Math.max(100, Math.ceil(Math.min(max === Infinity ? 0 : max * 1.25, 600) / 50) * 50, d.grams)
+  const set = (n: number) => setText(String(Math.max(0, n)))
+  const save = () => {
+    const { entryId, ...rest } = d
+    putEntry({ ...rest, id: entryId ?? uid(), meal: meal.value, grams: g }, `${d.name} : ${fmt(parts)} ${old ? 'modifié' : 'ajouté'}`)
+    home()
+  }
+  return (
+    <>
+      <section class={over ? 'sun over' : 'sun'}>
+        <Bar title={d.name} right={old && <button class="ic" aria-label="Supprimer" onClick={() => { removeEntry(old); home() }}><Icon n="trash" /></button>} />
+        <p class="big mid" aria-live="polite">{fmt(parts)}</p>
+        <p class="sub">{plural(parts, 'part')}, {over ? `soit ${fmt(-left)} de trop` : `il en resterait ${fmt(left)}`}</p>
+        <Dots quota={quota} eaten={eaten} add={parts} />
+      </section>
+      <main class="body">
+        <div class="step">
+          <button class="round lg" aria-label="Moins 5" onClick={() => set(g - 5)}><Icon n="minus" /></button>
+          <label class="g"><input id="grams" inputMode="decimal" aria-label={`Poids en ${d.unit}`} value={text} style={{ width: `${Math.max(2, text.length) + 0.3}ch` }}
+            onFocus={(e) => e.currentTarget.select()} onInput={(e) => setText(e.currentTarget.value)} />{d.unit}</label>
+          <button class="round lg" aria-label="Plus 5" onClick={() => set(g + 5)}><Icon n="plus" /></button>
+        </div>
+        <input type="range" id="slide" min="0" max={top} step="5" value={Math.min(g, top)} aria-label="Portion" onInput={(e) => setText(e.currentTarget.value)} />
+        <div class="max">
+          <span>Maximum possible<b>{max === Infinity ? 'aucune protéine' : `${max} ${d.unit}`}</b></span>
+          {max !== Infinity && max > 0 && <button onClick={() => set(max)}>Mettre le max</button>}
+        </div>
+        <div class="chips" role="group" aria-label="Repas">
+          {MEALS.map((m) => <button key={m.id} aria-pressed={meal.value === m.id} onClick={() => (meal.value = m.id)}>{m.short}</button>)}
+        </div>
+        {d.kind === 'cereale' && <CerealNote mg={d.mg} />}
+      </main>
+      <div class="dock">
+        <button class={over ? 'btn red' : 'btn'} disabled={!(g > 0)} onClick={save}>{over ? 'Noter quand même' : old ? 'Enregistrer' : 'Ajouter'}</button>
+      </div>
+    </>
+  )
+}

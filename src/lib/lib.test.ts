@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { fmt, maxGrams, mgPerG, parseNum, partsOf } from './calc'
+import { allFoods, dayKey, dayTotal, emptyState, frequentFoods, parseRomyCsv, parseState, reportCsv, shiftDay, sumParts, type Entry } from './data'
+import { matches, BASE_FOODS } from './foods'
+import { readProduct, validBarcode } from './off'
+
+const entry = (o: Partial<Entry> = {}): Entry => ({
+  id: 'a', meal: 'midi', name: 'Pomme', foodId: 'pomme', grams: 50, unit: 'g', prot: 0.3, kind: 'vegetal', mg: 35, ...o,
+})
+
+describe('calcul des parts', () => {
+  it('suit les formules du post-it', () => {
+    expect(partsOf(2, 150, mgPerG('vegetal', 50))).toBeCloseTo(5.25)
+    expect(partsOf(1, 100, mgPerG('vegetal', 50))).toBeCloseTo(1.75)
+    expect(partsOf(1, 100, mgPerG('animal', 50))).toBeCloseTo(2.5)
+    expect(partsOf(1, 100, mgPerG('mixte', 35))).toBeCloseTo(2.5)
+  })
+  it('compte le pain à 50 ou 35 mg selon le réglage', () => {
+    expect(partsOf(9, 100, mgPerG('cereale', 50))).toBeCloseTo(22.5)
+    expect(partsOf(9, 100, mgPerG('cereale', 35))).toBeCloseTo(15.75)
+  })
+  it("n'accumule pas d'arrondis (bug de RomyTool : 10 × 50 g de pomme = 0)", () => {
+    expect(sumParts(Array.from({ length: 10 }, () => entry()))).toBeCloseTo(2.625)
+  })
+  it('donne un maximum qui ne dépasse jamais le reste', () => {
+    for (const f of BASE_FOODS)
+      for (const left of [0.3, 5.25, 13.73, 29]) {
+        const mg = mgPerG(f.kind, 50), g = maxGrams(left, f.prot, mg)
+        expect(partsOf(f.prot, g, mg)).toBeLessThanOrEqual(left + 1e-6)
+        expect(partsOf(f.prot, g + 1, mg)).toBeGreaterThan(left)
+      }
+    expect(maxGrams(5.25, 2, 35)).toBe(150)
+    expect(maxGrams(-1, 2, 35)).toBe(0)
+    expect(maxGrams(5, 0, 35)).toBe(Infinity)
+  })
+  it('lit la virgule et refuse le reste', () => {
+    expect(parseNum('2,5')).toBe(2.5)
+    expect(parseNum(' 2.5 ')).toBe(2.5)
+    for (const x of ['', '-1', '1,2,3', '12g', '.']) expect(parseNum(x)).toBeNaN()
+    expect(fmt(-0.01)).toBe('0,0')
+  })
+})
+
+describe('journées', () => {
+  it('utilise la date locale juste après minuit', () => {
+    expect(dayKey(new Date(2026, 11, 26, 0, 30))).toBe('2026-12-26')
+    expect(shiftDay('2026-03-01', -1)).toBe('2026-02-28')
+    expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01')
+  })
+  it('garde le quota du jour et préfère le détail au total importé', () => {
+    const s = emptyState()
+    s.legacy['2026-01-02'] = { parts: 20, quota: 27 }
+    expect(dayTotal(s, '2026-01-02')).toEqual({ parts: 20, quota: 27 })
+    s.days['2026-01-02'] = { quota: 25, doses: 0, entries: [entry({ grams: 100, prot: 2 })] }
+    s.quota = 29
+    expect(dayTotal(s, '2026-01-02')!.quota).toBe(25)
+    expect(dayTotal(s, '2026-01-02')!.parts).toBeCloseTo(3.5)
+    expect(dayTotal(s, '2026-01-03')).toBeNull()
+  })
+  it('classe les aliments par fréquence au repas', () => {
+    const s = emptyState()
+    s.days['2026-01-02'] = { quota: 29, doses: 0, entries: [entry(), entry({ foodId: 'riz' }), entry({ foodId: 'riz' }), entry({ foodId: 'lait', meal: 'matin' })] }
+    expect(frequentFoods(s, 'midi').map((f) => f.id)).toEqual(['riz', 'pomme'])
+  })
+  it("remplace un aliment de base corrigé sans le dupliquer", () => {
+    const s = emptyState()
+    s.custom = [{ ...BASE_FOODS[0], prot: 0.4 }]
+    expect(allFoods(s).filter((f) => f.id === 'pomme').map((f) => f.prot)).toEqual([0.4])
+  })
+})
+
+describe('import et export', () => {
+  it('reprend le CSV de RomyTool et ignore les lignes abîmées', () => {
+    expect(parseRomyCsv('Date,Parts Consommées,Quota\n2026-01-02,27,29\r\n2026-13-40,1,29\nx,,\n2026-01-03,,29\n')).toEqual({
+      '2026-01-02': { parts: 27, quota: 29 },
+    })
+  })
+  it('relit sa propre sauvegarde et refuse un fichier abîmé', () => {
+    const s = emptyState()
+    s.days['2026-01-02'] = { quota: 29, doses: 2, entries: [entry()] }
+    expect(parseState(JSON.stringify(s))).toEqual(s)
+    expect(parseState('{}')).toBeNull()
+    expect(parseState('nope')).toBeNull()
+    expect(parseState(JSON.stringify({ ...s, days: { '2026-01-02': { entries: [{ ...entry(), prot: 'x' }] } } }))).toBeNull()
+  })
+  it('neutralise les formules dans le bilan', () => {
+    const s = emptyState()
+    s.days['2026-01-02'] = { quota: 29, doses: 0, entries: [entry({ name: '=1;2' })] }
+    expect(reportCsv(s, ['2026-01-02'])).toContain(`"'=1;2"`)
+  })
+})
+
+describe('aspartame', () => {
+  it('bloque E951, E962 et la mention en toutes lettres', () => {
+    for (const p of [
+      { additives_tags: ['en:e950', 'en:e951'] },
+      { additives_tags: ['en:e962'] },
+      { ingredients_text_fr: 'eau, édulcorants (Aspartame)' },
+      { ingredients_text: 'sweetener: E 951' },
+      { ingredients_text_fr: 'Contient une source de phénylalanine' },
+    ]) expect(readProduct(p).aspartame).toBe('oui')
+  })
+  it('ne confond pas « rien trouvé » et « pas renseigné »', () => {
+    expect(readProduct({ additives_tags: ['en:e322'] }).aspartame).toBe('non')
+    expect(readProduct({ additives_tags: [], ingredients_text: '' }).aspartame).toBe('inconnu')
+  })
+  it('distingue 0 g de protéines et valeur absente', () => {
+    expect(readProduct({ nutriments: { proteins_100g: 0 } }).prot).toBe(0)
+    expect(readProduct({ nutriments: {} }).prot).toBeNull()
+  })
+  it('vérifie la clé du code-barres', () => {
+    expect(validBarcode('5449000131805')).toBe(true)
+    expect(validBarcode('3017620422003')).toBe(true)
+    expect(validBarcode('5449000131806')).toBe(false)
+    expect(validBarcode('123')).toBe(false)
+  })
+})
+
+it('cherche sans accents', () => {
+  expect(BASE_FOODS.filter((f) => matches(f, 'epi')).map((f) => f.id)).toEqual(['epinards'])
+  expect(BASE_FOODS.filter((f) => matches(f, 'boeuf')).map((f) => f.id)).toEqual(['boeuf'])
+})

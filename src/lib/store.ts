@@ -1,0 +1,140 @@
+import { computed, signal } from '@preact/signals'
+import { mgPerG, type Kind } from './calc'
+import { dayKey, dayOf, emptyState, mealAt, parseState, type Day, type Entry, type Meal, type State } from './data'
+import { demoState } from './demo'
+
+/** ?demo utilise un stockage à part : les exemples ne touchent jamais aux vraies données. */
+export const isDemo = new URLSearchParams(location.search).has('demo')
+const KEY = isDemo ? 'romy-demo' : 'romy'
+
+const load = (): State => {
+  try {
+    const raw = localStorage.getItem(KEY)
+    const s = raw ? parseState(raw) : null
+    if (raw && !s) localStorage.setItem(KEY + '-illisible', raw)
+    if (isDemo && !s?.days[dayKey()]) return demoState()
+    return s ?? emptyState()
+  } catch {
+    return isDemo ? demoState() : emptyState()
+  }
+}
+
+export const state = signal<State>(load())
+export const today = signal(dayKey())
+export const date = signal(today.value)
+export const meal = signal<Meal>(mealAt())
+export const day = computed(() => dayOf(state.value, date.value))
+export const toast = signal<{ text: string; undo?: () => void } | null>(null)
+
+let timer = 0
+export const say = (text: string, undo?: () => void) => {
+  clearTimeout(timer)
+  toast.value = { text, undo }
+  timer = window.setTimeout(() => (toast.value = null), 6000)
+}
+
+const save = (s: State) => {
+  state.value = s
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Toute modification passe ici. Avec un texte, elle s'annonce et peut être annulée. */
+export const commit = (next: State, text?: string) => {
+  const prev = state.value
+  toast.value = null
+  if (!save(next)) return say("Impossible d'enregistrer sur ce téléphone. Libère de la place ou quitte la navigation privée.")
+  if (text)
+    say(text, () => {
+      toast.value = null
+      save(prev)
+    })
+}
+
+const setDay = (patch: Partial<Day>, text?: string) =>
+  commit({ ...state.value, days: { ...state.value.days, [date.value]: { ...day.value, ...patch } } }, text)
+
+export const mgOf = (kind: Kind) => mgPerG(kind, state.value.cereal)
+
+export const putEntry = (e: Entry, text: string) => {
+  const list = day.value.entries
+  const known = list.some((x) => x.id === e.id)
+  const entries = known ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e]
+  const s = state.value
+  commit(
+    {
+      ...s,
+      days: { ...s.days, [date.value]: { ...day.value, entries } },
+      portions: e.foodId ? { ...s.portions, [e.foodId]: e.grams } : s.portions,
+    },
+    text,
+  )
+  navigator.storage?.persist?.()
+}
+export const removeEntry = (e: Entry) =>
+  setDay({ entries: day.value.entries.filter((x) => x.id !== e.id) }, `${e.name} supprimé`)
+export const setDoses = (doses: number) => setDay({ doses })
+export const setQuota = (quota: number) => {
+  const s = state.value, k = today.value
+  commit({ ...s, quota, days: s.days[k] ? { ...s.days, [k]: { ...s.days[k], quota } } : s.days }, `Quota : ${quota} parts par jour`)
+}
+export const resetDemo = () => {
+  date.value = today.value
+  commit(demoState(), 'Démo remise à zéro')
+}
+
+/** Passe au nouveau jour même si l'appli est restée ouverte toute la nuit. */
+const tick = () => {
+  const now = dayKey()
+  if (now === today.value) return
+  if (date.value === today.value) date.value = now
+  today.value = now
+}
+setInterval(tick, 30000)
+document.addEventListener('visibilitychange', tick)
+addEventListener('storage', (e) => {
+  if (e.key === KEY) state.value = load()
+})
+
+/** Route = partie après #. Chaque écran est une étape de l'historique : le bouton retour du téléphone marche partout. */
+const hash = () => location.hash.slice(2)
+export const route = signal(hash())
+/** d = profondeur, h = profondeur du dernier passage par la page du jour. */
+const pos = (): { d: number; h?: number } => history.state ?? { d: 0, h: hash() ? undefined : 0 }
+const sync = () => {
+  route.value = hash()
+  scrollTo(0, 0)
+}
+addEventListener('popstate', sync)
+export const go = (r: string, replace = false) => {
+  const { d, h } = pos(), n = replace ? d : d + 1
+  history[replace ? 'replaceState' : 'pushState']({ d: n, h: r ? h : n }, '', '#/' + r)
+  sync()
+}
+export const back = () => (pos().d > 0 ? history.back() : go('', true))
+/** Revient à la page du jour sans laisser le formulaire derrière, pour ne pas ajouter deux fois. */
+export const home = () => {
+  const { d, h } = pos()
+  if (h === undefined) go('', true)
+  else if (d > h) history.go(h - d)
+}
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+
+/** Aliment en cours de saisie, partagé entre les écrans d'ajout. */
+export interface Draft {
+  name: string
+  prot: number
+  kind: Kind
+  mg: number
+  unit: 'g' | 'ml'
+  grams: number
+  foodId?: string
+  entryId?: string
+}
+export const draft = signal<Draft | null>(null)
+/** Ce que le scan ou la recherche transmet à l'écran Étiquette. */
+export const labelSeed = signal<{ name: string; prot: number | null; scanned?: 'non' | 'inconnu' }>({ name: '', prot: null })
