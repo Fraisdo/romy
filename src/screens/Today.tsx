@@ -32,12 +32,12 @@ export const Today = () => {
             <button class="ic end" aria-label="Réglages" onClick={() => go('reglages')}><Icon n="gear" /></button>
           </div>
         ) : <Bar title={dateLabel(k)} />}
-        <p class="big">{fmt(isToday ? Math.abs(left) : eaten)}</p>
+        <div class="count"><p class="big">{fmt(isToday ? Math.abs(left) : eaten)}</p>
         <p class="sub">
           {!isToday ? `${plural(eaten, 'part')} sur ${d.quota}${over ? `, soit ${fmt(-left)} de trop` : ''}`
             : over ? `${plural(left, 'part')} de trop, quota ${d.quota}`
             : `${plural(left, 'part')} ${left < 2 ? 'restante' : 'restantes'} sur ${d.quota}`}
-        </p>
+        </p></div>
         <Dots quota={d.quota} eaten={eaten} />
       </section>
       <main class="body">

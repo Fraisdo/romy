@@ -4,7 +4,7 @@ import { allFoods } from '../lib/data'
 import { baseOf, GROUPS, quantity, search, type Food, type Group } from '../lib/foods'
 import { GROUP_LOOK, groupOf } from '../lib/icons'
 import { back, commit, go, mgOf, state, uid } from '../lib/store'
-import { Bar, CerealNote, FoodTile, GroupTile, Icon, Parts, Pic } from '../ui'
+import { Bar, CerealNote, FoodTile, GroupTile, Heart, Icon, Parts, Pic } from '../ui'
 import { KindPicker } from './Label'
 
 const Rows = ({ fs }: { fs: Food[] }) => (
@@ -12,10 +12,13 @@ const Rows = ({ fs }: { fs: Food[] }) => (
     {fs.map((f) => {
       const grams = state.value.portions[f.id] ?? f.usual
       return (
-        <button key={f.id} class="row tap" onClick={() => go('aliment/' + f.id)}>
-          <FoodTile f={f} /><span class="grow"><strong>{f.name}</strong><small>{quantity(grams, f.unit, f.id)}</small></span>
-          <Parts n={partsOf(f.prot, grams, mgOf(f.kind))} />
-        </button>
+        <div key={f.id} class="row">
+          <button class="grow plain pick" onClick={() => go('aliment/' + f.id)}>
+            <FoodTile f={f} /><span class="grow"><strong>{f.name}</strong><small>{quantity(grams, f.unit, f.id)}</small></span>
+            <Parts n={partsOf(f.prot, grams, mgOf(f.kind))} />
+          </button>
+          <Heart id={f.id} />
+        </div>
       )
     })}
   </>
@@ -33,6 +36,7 @@ export const Foods = () => {
         <label class="search"><Icon n="search" /><input id="fq" type="search" placeholder="Chercher un aliment" aria-label="Chercher un aliment" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
         {q.trim() ? (found.length ? <Rows fs={found} /> : <p class="info">Aucun aliment à ce nom.</p>) : (
           <div class="aisles">
+            <button class="favs" onClick={() => go('favoris')}><Pic n="red-heart" />Ses favoris</button>
             {(Object.keys(GROUPS) as Group[]).filter((g) => inGroup(g).length).map((g) => (
               <button key={g} onClick={() => go('rayon/' + g)} style={{ background: GROUP_LOOK[g].tint }}><Pic n={GROUP_LOOK[g].icon} />{GROUP_LOOK[g].short}</button>
             ))}

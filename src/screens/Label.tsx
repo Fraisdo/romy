@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { fmt, KINDS, parseNum, partsOf, PART_MG, plural, type Kind } from '../lib/calc'
 import { sumParts } from '../lib/data'
-import { commit, day, home, labelSeed, meal, mgOf, putEntry, state, uid } from '../lib/store'
+import { back, commit, day, labelSeed, meal, mgOf, putEntry, state, uid } from '../lib/store'
 import { KIND_ICON } from '../lib/icons'
 import { Bar, CerealNote, Icon, Pic } from '../ui'
 import { PastDay } from './Today'
@@ -36,9 +36,9 @@ export const Label = () => {
   const left = day.value.quota - sumParts(day.value.entries) - parts
   const save = () => {
     const title = name.trim() || 'Produit', id = uid(), saved = keep && !!name.trim(), s = state.value
-    if (saved) commit({ ...s, custom: [...s.custom, { id, name: title, prot: p, kind, usual: g, unit: 'g' }] })
+    if (saved) commit({ ...s, custom: [...s.custom, { id, name: title, prot: p, kind, usual: g, unit: 'g' }], favs: [...s.favs, id] })
     putEntry({ id: uid(), meal: meal.value, name: title, foodId: saved ? id : undefined, grams: g, unit: 'g', prot: p, kind, mg: mgOf(kind) }, `${title} : ${fmt(parts)} ajouté`)
-    home()
+    back()
   }
   return (
     <>
@@ -61,7 +61,7 @@ export const Label = () => {
               <p class="big sm">{ok ? fmt(parts, 2) : '–'}</p>
               <p class="sub">{ok ? <>{plural(parts, 'part')}, soit {Math.round(parts * PART_MG)} mg de phénylalanine<br />{left < -1e-6 ? <b class="bad">{fmt(-left)} de trop sur la journée</b> : `Il en resterait ${fmt(left)}`}</> : 'Remplis les protéines et le poids'}</p>
             </div>
-            <label class="tick"><input type="checkbox" id="keep" checked={keep} onChange={(e) => setKeep(e.currentTarget.checked)} /><span>Garder dans mes aliments<small>Il faut un nom</small></span></label>
+            <label class="tick"><input type="checkbox" id="keep" checked={keep} onChange={(e) => setKeep(e.currentTarget.checked)} /><span>Garder dans ses favoris<small>Il faut un nom</small></span></label>
           </>
         )}
       </main>

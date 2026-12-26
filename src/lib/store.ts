@@ -1,11 +1,12 @@
 import { computed, signal } from '@preact/signals'
 import { mgPerG, type Kind } from './calc'
-import { dayKey, dayOf, emptyState, isKey, mealAt, parseState, type Day, type Entry, type Meal, type State } from './data'
+import { allFoods, dayKey, dayOf, emptyState, isKey, mealAt, parseState, type Day, type Entry, type Meal, type State } from './data'
 import { demoState } from './demo'
+import type { Food } from './foods'
 
 /** ?demo utilise un stockage à part : les exemples ne touchent jamais aux vraies données. */
 export const isDemo = new URLSearchParams(location.search).has('demo')
-const KEY = isDemo ? 'romy-demo-2' : 'romy'
+const KEY = isDemo ? 'romy-demo-3' : 'romy'
 
 const load = (): State => {
   try {
@@ -143,5 +144,23 @@ export interface Draft {
   entryId?: string
 }
 export const draft = signal<Draft | null>(null)
+export const portionOf = (f: Food) => state.value.portions[f.id] ?? f.usual
+export const openFood = (f: Food) => {
+  draft.value = { name: f.name, prot: f.prot, kind: f.kind, mg: mgOf(f.kind), unit: f.unit, grams: portionOf(f), foodId: f.id }
+  go('portion')
+}
+export const toggleFav = (id: string) => {
+  const s = state.value, on = s.favs.includes(id)
+  commit({ ...s, favs: on ? s.favs.filter((x) => x !== id) : [...s.favs, id] }, on ? 'Retiré des favoris' : 'Ajouté aux favoris')
+}
+/** Recopie un repas avec les valeurs actuelles des aliments, au cas où elles ont été corrigées depuis. */
+export const copyMeal = (entries: Entry[]) => {
+  const foods = allFoods(state.value)
+  const copies = entries.map((e): Entry => {
+    const f = foods.find((x) => x.id === e.foodId)
+    return { ...e, ...(f && { name: f.name, prot: f.prot, kind: f.kind, mg: mgOf(f.kind) }), id: uid(), meal: meal.value }
+  })
+  setDay({ entries: [...day.value.entries, ...copies] }, 'Repas repris')
+}
 /** Ce que le scan ou la recherche transmet à l'écran Étiquette. */
 export const labelSeed = signal<{ name: string; prot: number | null; scanned?: 'non' | 'inconnu' }>({ name: '', prot: null })

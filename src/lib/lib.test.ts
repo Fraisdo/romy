@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fmt, maxGrams, mgPerG, parseNum, partsOf } from './calc'
-import { MEAL_GROUPS, MEALS, allFoods, dayKey, dayTotal, emptyState, frequentFoods, parseRomyCsv, parseState, reportCsv, shiftDay, sumParts, type Entry } from './data'
+import { MEAL_GROUPS, MEALS, allFoods, dayKey, dayTotal, emptyState, favouritesFor, parseRomyCsv, parseState, recentMeals, reportCsv, shiftDay, sumParts, type Entry } from './data'
 import { matches, search, quantity, GROUPS, BASE_FOODS } from './foods'
 import svg from '../assets/food.svg?raw'
 import { groupOf, ICON_NAMES, lookOf } from './icons'
@@ -59,10 +59,19 @@ describe('journées', () => {
     expect(dayTotal(s, '2026-01-02')!.parts).toBeCloseTo(3.5)
     expect(dayTotal(s, '2026-01-03')).toBeNull()
   })
-  it('classe les aliments par fréquence au repas', () => {
+  it('met en avant les favoris du repas, les plus notés en premier', () => {
     const s = emptyState()
-    s.days['2026-01-02'] = { quota: 29, doses: 0, entries: [entry(), entry({ foodId: 'riz' }), entry({ foodId: 'riz' }), entry({ foodId: 'lait', meal: 'matin' })] }
-    expect(frequentFoods(s, 'midi').map((f) => f.id)).toEqual(['riz', 'pomme'])
+    s.favs = ['tartare', 'pomme', 'riz', 'doowap']
+    s.days['2026-01-02'] = { quota: 29, doses: 0, entries: [entry(), entry({ foodId: 'riz' }), entry({ foodId: 'riz' }), entry({ foodId: 'lait' })] }
+    const { now, other } = favouritesFor(s, 'midi')
+    expect(now.map((f) => f.id)).toEqual(['riz', 'pomme', 'tartare'])
+    expect(other.map((f) => f.id)).toEqual(['doowap'])
+  })
+  it('propose les derniers repas différents, sans doublon ni jour vide', () => {
+    const s = emptyState(), d = (...ids: string[]) => ({ quota: 29, doses: 0, entries: ids.map((foodId) => entry({ foodId })) })
+    s.days = { '2026-01-02': d('riz'), '2026-01-03': d('pomme', 'riz'), '2026-01-04': d('riz', 'pomme'), '2026-01-06': d('lait') }
+    expect(recentMeals(s, '2026-01-06', 'midi').map((m) => m.key)).toEqual(['2026-01-04', '2026-01-02'])
+    expect(recentMeals(s, '2026-01-06', 'soir')).toEqual([])
   })
   it("remplace un aliment de base corrigé sans le dupliquer", () => {
     const s = emptyState()

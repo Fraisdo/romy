@@ -2,9 +2,9 @@ import { useEffect, useState } from 'preact/hooks'
 import { fmt, maxGrams, parseNum, partsOf, plural } from '../lib/calc'
 import { MEALS, sumParts } from '../lib/data'
 import { baseOf } from '../lib/foods'
-import { day, draft, go, home, meal, putEntry, removeEntry, uid } from '../lib/store'
+import { back, day, draft, go, home, meal, putEntry, removeEntry, uid } from '../lib/store'
 import { lookOf, MEAL_ICON } from '../lib/icons'
-import { Bar, CerealNote, Dots, Icon, Pic } from '../ui'
+import { Bar, CerealNote, Dots, Heart, Icon, Pic } from '../ui'
 import { PastDay } from './Today'
 
 export const Portion = () => {
@@ -23,18 +23,27 @@ export const Portion = () => {
   const save = () => {
     const { entryId, ...rest } = d
     putEntry({ ...rest, id: entryId ?? uid(), meal: meal.value, grams: g }, `${d.name} : ${fmt(parts)} ${old ? 'modifié' : 'ajouté'}`)
-    home()
+    if (old) home()
+    else back()
   }
   return (
     <>
       <section class={over ? 'sun over' : 'sun'}>
-        <Bar title={d.name} right={old && <button class="ic" aria-label="Supprimer" onClick={() => { removeEntry(old); home() }}><Icon n="trash" /></button>} />
+        <Bar title={d.name} right={<>{d.foodId && <Heart id={d.foodId} />}{old && <button class="ic" aria-label="Supprimer" onClick={() => { removeEntry(old); home() }}><Icon n="trash" /></button>}</>} />
         <div class="hero"><p class="big mid" aria-live="polite">{fmt(parts)}</p><Pic n={lookOf({ ...d, id: d.foodId }).icon} /></div>
         <p class="sub">{plural(parts, 'part')}, {over ? `soit ${fmt(-left)} de trop` : `il en resterait ${fmt(left)}`}</p>
         <Dots quota={quota} eaten={eaten} add={parts} />
       </section>
       <main class="body">
         <PastDay />
+        {base?.piece && (
+          <>
+            <h2>Combien ? 1 {base.piece} =  {base.usual.toLocaleString('fr-FR')} {d.unit}</h2>
+            <div class="chips" role="group" aria-label={`Nombre : ${base.piece}`}>
+              {[0.5, 1, 1.5, 2, 3].map((n) => <button key={n} aria-pressed={Math.abs(g - n * base.usual) < 0.01} onClick={() => set(n * base.usual)}>{n === 0.5 ? '½' : n === 1.5 ? '1 ½' : n}</button>)}
+            </div>
+          </>
+        )}
         <div class="step">
           <button class="round lg" aria-label="Moins 5" onClick={() => set(g - 5)}><Icon n="minus" /></button>
           <label class="g"><input id="grams" inputMode="decimal" aria-label={`Poids en ${d.unit}`} value={text} style={{ width: `${Math.max(2, text.length) + 0.3}ch` }}
@@ -46,19 +55,15 @@ export const Portion = () => {
           <span>Maximum possible<b>{max === Infinity ? 'aucune protéine' : `${max} ${d.unit}`}</b></span>
           {max !== Infinity && max > 0 && <button onClick={() => set(max)}>Mettre le max</button>}
         </div>
-        {base?.piece && (
-          <>
-            <h2>Sans balance : {base.piece} de {base.usual.toLocaleString('fr-FR')} {d.unit}</h2>
-            <div class="chips" role="group" aria-label={`Nombre : ${base.piece}`}>
-              {[0.5, 1, 1.5, 2, 3].map((n) => <button key={n} aria-pressed={Math.abs(g - n * base.usual) < 0.01} onClick={() => set(n * base.usual)}>{n === 0.5 ? '½' : n === 1.5 ? '1 ½' : n}</button>)}
-            </div>
-          </>
-        )}
         {base?.tip && <p class="info">{base.tip}</p>}
+        {old && (
+          <>
         <h2>Repas</h2>
         <div class="chips tall" role="group" aria-label="Repas">
           {MEALS.map((m) => <button key={m.id} aria-pressed={meal.value === m.id} onClick={() => (meal.value = m.id)}><Pic n={MEAL_ICON[m.id]} />{m.short}</button>)}
         </div>
+          </>
+        )}
         {d.kind === 'cereale' && <CerealNote mg={d.mg} />}
       </main>
       <div class="dock">

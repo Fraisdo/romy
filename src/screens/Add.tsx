@@ -1,85 +1,102 @@
 import { useState } from 'preact/hooks'
-import { fmt, partsOf } from '../lib/calc'
-import { allFoods, frequentFoods, MEAL_GROUPS, MEALS, sumParts } from '../lib/data'
-import { baseOf, GROUPS, quantity, search, type Food, type Group } from '../lib/foods'
-import { GROUP_LOOK, groupOf, MEAL_ICON } from '../lib/icons'
-import { day, draft, go, home, labelSeed, meal, mgOf, putEntry, state, uid } from '../lib/store'
-import { Bar, FoodTile, GroupTile, Icon, Parts, Pic } from '../ui'
+import { fmt, plural } from '../lib/calc'
+import { allFoods, favouritesFor, MEAL_GROUPS, MEALS, recentMeals, shiftDay, sumParts, toDate } from '../lib/data'
+import { baseOf, GROUPS, search, type Food, type Group } from '../lib/foods'
+import { GROUP_LOOK, groupOf, lookOf } from '../lib/icons'
+import { copyMeal, date, day, go, home, labelSeed, meal, openFood, state, today } from '../lib/store'
+import { Bar, Icon, Parts, Pic } from '../ui'
+import { FoodCard, FoodGrid } from './FoodGrid'
 import { PastDay } from './Today'
 
-const portionOf = (f: Food) => state.value.portions[f.id] ?? f.usual
 export const toLabel = (name: string, prot: number | null = null, scanned?: 'non' | 'inconnu') => {
   labelSeed.value = { name, prot, scanned }
 }
 
-const FoodRow = ({ f }: { f: Food }) => {
-  const grams = portionOf(f), mg = mgOf(f.kind), parts = partsOf(f.prot, grams, mg)
-  const pick = () => {
-    draft.value = { name: f.name, prot: f.prot, kind: f.kind, mg, unit: f.unit, grams, foodId: f.id }
-    go('portion')
-  }
-  const quick = () => {
-    if (sumParts(day.value.entries) + parts > day.value.quota + 1e-9) return pick()
-    putEntry({ id: uid(), meal: meal.value, name: f.name, foodId: f.id, grams, unit: f.unit, prot: f.prot, kind: f.kind, mg }, `${f.name} : ${fmt(parts)} ajouté`)
-    home()
-  }
+/** Reprend un repas entier : elle mange souvent la même chose. */
+const Again = () => {
+  const left = day.value.quota - sumParts(day.value.entries)
+  const recent = recentMeals(state.value, date.value, meal.value)
+  if (!recent.length || day.value.entries.some((e) => e.meal === meal.value)) return null
   return (
-    <div class="row">
-      <button class="grow plain pick" onClick={pick}>
-        <FoodTile f={f} /><span class="grow"><strong>{f.name}</strong><small>{quantity(grams, f.unit, f.id)}</small></span><Parts n={parts} />
+    <>
+      <h2>Comme la dernière fois ?</h2>
+      {recent.map(({ key, entries }) => {
+        const parts = sumParts(entries), over = parts > left + 1e-6
+        const eve = date.value === today.value ? 'Hier' : 'La veille'
+        const when = key === shiftDay(date.value, -1) ? eve : toDate(key).toLocaleDateString('fr-FR', { weekday: 'long' })
+        return (
+          <button key={key} class="again" aria-label={`Reprendre : ${entries.map((e) => e.name).join(', ')}`} onClick={() => { copyMeal(entries); home() }}>
+            <span class="grow"><small>{when}{over && <b class="bad"> · {fmt(parts - left)} de trop</b>}</small>
+              <span class="strip">{entries.slice(0, 7).map((e) => <Pic key={e.id} n={lookOf({ ...e, id: e.foodId }).icon} />)}</span></span>
+            <Parts n={parts} /><span class="round"><Icon n="plus" /></span>
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
+/** Bas d'écran : ce qui est déjà noté pour ce repas, et la sortie. */
+const Done = () => {
+  const es = day.value.entries.filter((e) => e.meal === meal.value)
+  if (!es.length) return null
+  const left = day.value.quota - sumParts(day.value.entries)
+  return (
+    <div class="dock">
+      <button class="btn done" onClick={home}>
+        <span class="strip">{es.slice(-5).map((e) => <Pic key={e.id} n={lookOf({ ...e, id: e.foodId }).icon} />)}</span>
+        <span>Terminé<small>{left < -0.05 ? `${fmt(-left)} de trop` : `reste ${fmt(left)} ${plural(left, 'part')}`}</small></span>
       </button>
-      <button class="round" aria-label={`Ajouter ${quantity(grams, f.unit, f.id)} : ${f.name}`} onClick={quick}><Icon n="plus" /></button>
     </div>
   )
 }
 
-export const Add = () => {
+export const Add = ({ group }: { group?: string }) => {
   const [q, setQ] = useState('')
-  const [only, setOnly] = useState<Group | null>(null)
-  const foods = allFoods(state.value).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-  const at = MEALS.find((m) => m.id === meal.value)!.at
-  const often = frequentFoods(state.value, meal.value)
-  const found = q.trim() ? search(foods, q) : []
-  const inGroup = (g: Group) => foods.filter((f) => (g === 'perso' ? !baseOf(f.id) : groupOf(f) === g))
-  const has = (g: Group) => inGroup(g).length > 0
-  const first = MEAL_GROUPS[meal.value].filter(has)
-  const rest = (Object.keys(GROUPS) as Group[]).filter((g) => !first.includes(g) && has(g))
-  /** Dans la liste complète, mes aliments sont déjà tout en haut : pas de doublon plus bas. */
-  const section = (g: Group) => {
-    const fs = inGroup(g).filter((f) => only || g === 'perso' || baseOf(f.id))
-    return fs.length > 0 && <section key={g}><h2 class="gh"><Pic n={GROUP_LOOK[g].icon} />{GROUPS[g]}</h2>{fs.map((f) => <FoodRow key={f.id} f={f} />)}</section>
+  const foods = allFoods(state.value), at = MEALS.find((m) => m.id === meal.value)!.at
+  if (group && group in GROUPS) {
+    const g = group as Group
+    const inside = (f: Food) => (g === 'perso' ? !baseOf(f.id) : groupOf(f) === g)
+    return (
+      <>
+        <Bar title={GROUPS[g]} right={<Pic n={GROUP_LOOK[g].icon} />} />
+        <main class="body"><PastDay /><FoodGrid fs={foods.filter(inside).sort((a, b) => a.name.localeCompare(b.name, 'fr'))} /></main>
+        <Done />
+      </>
+    )
   }
+  const found = q.trim() ? search(foods, q) : [], { now, other } = favouritesFor(state.value, meal.value)
+  const first = MEAL_GROUPS[meal.value], groups = [...first, ...(Object.keys(GROUPS) as Group[]).filter((g) => !first.includes(g))]
+    .filter((g) => (g === 'perso' ? foods.some((f) => !baseOf(f.id)) : true))
   return (
     <>
       <Bar title={`Ajouter ${at}`} />
       <main class="body">
         <PastDay />
-        <label class="search"><Icon n="search" /><input id="q" type="search" placeholder="Chercher un aliment" aria-label="Chercher un aliment" autocomplete="off" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
+        <div class="find">
+          <label class="search"><Icon n="search" /><input id="q" type="search" placeholder="Chercher" aria-label="Chercher un aliment" autocomplete="off" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
+          <button class="scan" onClick={() => go('scan')}><Icon n="scan" />Scanner</button>
+        </div>
         {q.trim() ? (
           <>
-            {found.map((f) => <FoodRow key={f.id} f={f} />)}
-            {!found.length && <p class="info">« {q.trim()} » n'est pas dans la liste.</p>}
-            <button class="btn alt" onClick={() => { toLabel(q.trim()); go('etiquette') }}><Icon n="label" />Saisir son étiquette</button>
+            {found.length ? <FoodGrid fs={found.slice(0, 12)} /> : <p class="info">« {q.trim()} » n'est pas dans la liste.</p>}
+            <button class="btn alt" onClick={() => { toLabel(q.trim()); go('etiquette') }}><Icon n="label" />Lire son étiquette</button>
           </>
         ) : (
           <>
-            <div class="ways">
-              <button onClick={() => go('scan')}><Icon n="scan" />Scanner</button>
-              <button onClick={() => { toLabel(''); go('etiquette') }}><Icon n="label" />Étiquette</button>
+            <Again />
+            <div class="head"><h2>Ses favoris</h2><button class="link" onClick={() => go('favoris')}>Modifier</button></div>
+            {now.length ? <FoodGrid fs={now} /> : <p class="info">Aucun favori pour ce repas. Touche « Modifier » pour en choisir.</p>}
+            {other.length > 0 && <details class="others"><summary>Ses autres favoris<Icon n="open" /></summary><div class="grid">{other.map((f) => <FoodCard key={f.id} f={f} onClick={() => openFood(f)} />)}</div></details>}
+            <h2>Autre chose</h2>
+            <div class="shelf wrap" role="group" aria-label="Rayons">
+              {groups.map((g) => <button key={g} onClick={() => go('ajouter/' + g)}><span class="tile lg" style={{ background: GROUP_LOOK[g].tint }}><Pic n={GROUP_LOOK[g].icon} /></span>{GROUP_LOOK[g].short}</button>)}
             </div>
-            <div class="shelf" role="group" aria-label="Rayons">
-              {[...first, ...rest].map((g) => <button key={g} aria-pressed={only === g} onClick={() => setOnly(only === g ? null : g)}><GroupTile g={g} big />{GROUP_LOOK[g].short}</button>)}
-            </div>
-            {only ? <>{section(only)}<button class="link" onClick={() => setOnly(null)}>Voir tous les rayons</button></> : (
-              <>
-                {often.length > 0 && <section><h2 class="gh"><Pic n={MEAL_ICON[meal.value]} />Souvent {at}</h2>{often.map((f) => <FoodRow key={f.id} f={f} />)}</section>}
-                {first.map(section)}
-                <details class="others"><summary>Autres rayons<Icon n="open" /></summary>{rest.map(section)}</details>
-              </>
-            )}
+            <button class="btn alt" onClick={() => { toLabel(''); go('etiquette') }}><Icon n="label" />Lire une étiquette</button>
           </>
         )}
       </main>
+      <Done />
     </>
   )
 }

@@ -3,7 +3,7 @@ import sprite from './assets/food.svg?url'
 import { groupOf, GROUP_LOOK, lookOf } from './lib/icons'
 import { fmt, plural, type Kind } from './lib/calc'
 import type { Group } from './lib/foods'
-import { back, state } from './lib/store'
+import { back, state, toggleFav } from './lib/store'
 
 const PATHS = {
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 13l4 4 10-11', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
@@ -13,6 +13,7 @@ const PATHS = {
   day: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 8v4l3 2', chart: 'M5 20V10M12 20V4M19 20v-7', list: 'M4 6h16M4 12h16M4 18h10',
   gear: 'M4 7h9M19 7h1M4 17h1M11 17h9M18 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM10 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
   stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16.5v.1', info: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 11.5V16M12 8v.1',
+  heart: 'M12 20C6 15.500 3.500 12.500 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 3.500-2.500 6.500-8.500 11z',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', open: 'M6 9l6 6 6-6',
 }
 export const Icon = ({ n }: { n: keyof typeof PATHS }) => (
@@ -33,6 +34,11 @@ export const GroupTile = ({ g, big }: { g: Group; big?: boolean }) => <Tile n={G
 export { groupOf }
 export const Parts = ({ n }: { n: number }) => <span class="parts"><b>{fmt(n)}</b>{plural(n, 'part')}</span>
 
+export const Heart = ({ id }: { id: string }) => {
+  const on = state.value.favs.includes(id)
+  return <button class={on ? 'ic heart on' : 'ic heart'} aria-pressed={on} aria-label="Favori" onClick={() => toggleFav(id)}><Icon n="heart" /></button>
+}
+
 export const Bar = ({ title, right }: { title: string; right?: ComponentChildren }) => (
   <header class="bar">
     <button class="ic" aria-label="Retour" onClick={back}><Icon n="back" /></button>
@@ -47,7 +53,7 @@ export const Dots = ({ quota, eaten, add = 0 }: { quota: number; eaten: number; 
   const n = Math.max(Math.ceil(quota), Math.min(Math.ceil(total - 1e-9), Math.ceil(quota) + 20))
   const cut = (v: number, i: number) => Math.min(1, Math.max(0, v - i)) * 100
   return (
-    <div class="dots" style={{ '--cols': quota <= 40 ? 10 : quota <= 100 ? 20 : 25 }} aria-hidden="true">
+    <div class="dots" style={{ '--cols': Math.max(20, n > 40 ? Math.ceil(n / Math.ceil(n / 40)) : n) }} aria-hidden="true">
       {Array.from({ length: n }, (_, i) => {
         const a = cut(eaten, i), b = cut(total, i)
         const over = i >= quota

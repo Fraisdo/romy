@@ -26,7 +26,7 @@ export const Settings = () => {
     commit({
       ...b,
       days: { ...now.days, ...b.days }, legacy: { ...now.legacy, ...b.legacy }, portions: { ...now.portions, ...b.portions },
-      custom: [...b.custom, ...now.custom.filter((f) => !ids.has(f.id))],
+      custom: [...b.custom, ...now.custom.filter((f) => !ids.has(f.id))], favs: [...new Set([...b.favs, ...now.favs])], welcomed: true,
     }, `${Object.keys(b.days).length} jours restaurés`)
   }
   return (

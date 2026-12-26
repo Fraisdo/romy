@@ -16,6 +16,8 @@ export const demoState = (): State => {
     const f = foods.find((x) => x.id === id)!
     return { id: `d${i}`, meal, name: f.name, foodId: id, grams, unit: f.unit, prot: f.prot, kind: f.kind, mg: mgPerG(f.kind, 50) }
   }
+  s.welcomed = true
+  s.favs = ['tartare', 'pain-cereales', 'vermicelle-soja', 'madeleine-bm', 'doowap', 'yaourt-soja', 'pompote', 'pomme', 'banane', 'fraise', 'carotte', 'haricot-vert', 'courgette', 'tomate', 'pomme-terre']
   const now = dayKey()
   for (let i = 1; i <= 30; i++) {
     const scale = [1.1, 1.05, 1.16, 1, 1.12, 1.06, 1.3][i % 7]

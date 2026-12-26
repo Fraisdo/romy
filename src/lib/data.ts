@@ -1,5 +1,6 @@
 import { partsOf, type Kind } from './calc'
 import { BASE_FOODS, type Food, type Group } from './foods'
+import { groupOf } from './icons'
 
 export type Meal = 'matin' | 'midi' | 'gouter' | 'soir'
 export const MEALS: { id: Meal; label: string; short: string; at: string }[] = [
@@ -41,10 +42,13 @@ export interface State {
   /** Aliments ajoutés, ou versions corrigées des aliments de base (même id). */
   custom: Food[]
   portions: Record<string, number>
+  favs: string[]
+  /** Le choix des favoris a été fait ou passé. */
+  welcomed: boolean
 }
 
 export const emptyState = (): State => ({
-  v: 1, quota: 29, treatment: 0, cereal: 50, days: {}, legacy: {}, custom: [], portions: {},
+  v: 1, quota: 29, treatment: 0, cereal: 50, days: {}, legacy: {}, custom: [], portions: {}, favs: [], welcomed: false,
 })
 
 /** Date locale, jamais toISOString : entre minuit et 2 h, l'UTC est encore la veille. */
@@ -83,15 +87,27 @@ export const allFoods = (s: State): Food[] => {
   return [...s.custom.filter((f) => !BASE_FOODS.some((b) => b.id === f.id)), ...BASE_FOODS.map((b) => over.get(b.id) ?? b)]
 }
 
-/** Aliments les plus notés à ce repas, du plus au moins fréquent. */
-export const frequentFoods = (s: State, meal: Meal, limit = 5): Food[] => {
+/** Favoris du repas (les plus notés à ce repas d'abord), puis les autres favoris. */
+export const favouritesFor = (s: State, meal: Meal): { now: Food[]; other: Food[] } => {
   const n = new Map<string, number>()
   for (const d of Object.values(s.days))
     for (const e of d.entries) if (e.foodId && e.meal === meal) n.set(e.foodId, (n.get(e.foodId) ?? 0) + 1)
-  return allFoods(s)
-    .filter((f) => n.has(f.id))
-    .sort((a, b) => n.get(b.id)! - n.get(a.id)!)
-    .slice(0, limit)
+  const favs = allFoods(s).filter((f) => s.favs.includes(f.id)), groups = MEAL_GROUPS[meal]
+  const count = (f: Food) => n.get(f.id) ?? 0, rank = (f: Food) => (groups.indexOf(groupOf(f)) + 1 || 99)
+  const fits = (f: Food) => count(f) > 0 || groups.includes(groupOf(f))
+  const sort = (fs: Food[]) => fs.sort((a, b) => count(b) - count(a) || rank(a) - rank(b) || a.name.localeCompare(b.name, 'fr'))
+  return { now: sort(favs.filter(fits)), other: sort(favs.filter((f) => !fits(f))) }
+}
+
+/** Derniers repas différents pris au même moment, du plus récent au plus ancien. */
+export const recentMeals = (s: State, before: string, meal: Meal, limit = 2) => {
+  const out: { key: string; entries: Entry[] }[] = [], seen = new Set<string>()
+  for (let i = 1; i <= 14 && out.length < limit; i++) {
+    const key = shiftDay(before, -i), entries = (s.days[key]?.entries ?? []).filter((e) => e.meal === meal)
+    const sig = entries.map((e) => e.foodId ?? e.name).sort().join('|')
+    if (entries.length && !seen.has(sig)) { seen.add(sig); out.push({ key, entries }) }
+  }
+  return out
 }
 
 /** Lit l'export CSV de RomyTool : Date,Parts Consommées,Quota */
@@ -131,6 +147,8 @@ export const parseState = (text: string): State | null => {
     if (isKey(k) && num(d?.parts, 0, 1e4) && num(d?.quota, 1, 500)) s.legacy[k] = { parts: d.parts, quota: d.quota }
   if (Array.isArray(r.custom)) s.custom = r.custom.filter(okFood)
   for (const [k, g] of Object.entries(r.portions ?? {})) if (num(g, 0, 1e5)) s.portions[k] = g
+  if (Array.isArray(r.favs)) s.favs = r.favs.filter((x: unknown) => typeof x === 'string')
+  s.welcomed = r.welcomed === true
   return s
 }
 
